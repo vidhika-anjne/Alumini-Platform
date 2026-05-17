@@ -7,7 +7,7 @@ package com.minor.alumini_platform.chat.dto;
 public class MessageStatusUpdate {
     private Long messageId;
     private Long conversationId;
-    private String status; // SENT, DELIVERED, READ
+    private String deliveryStatus; // SENT, DELIVERED, READ
 
     public MessageStatusUpdate() {}
 
@@ -17,6 +17,6 @@ public class MessageStatusUpdate {
     public Long getConversationId() { return conversationId; }
     public void setConversationId(Long conversationId) { this.conversationId = conversationId; }
 
-    public String getStatus() { return status; }
-    public void setStatus(String status) { this.status = status; }
+    public String getDeliveryStatus() { return deliveryStatus; }
+    public void setDeliveryStatus(String deliveryStatus) { this.deliveryStatus = deliveryStatus; }
 }

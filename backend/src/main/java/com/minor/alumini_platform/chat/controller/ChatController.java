@@ -1,14 +1,13 @@
 package com.minor.alumini_platform.chat.controller;
 
-import com.minor.alumini_platform.chat.dto.MessageResponse;
 import com.minor.alumini_platform.chat.dto.SendMessageRequest;
 import com.minor.alumini_platform.chat.dto.TypingStatus;
 import com.minor.alumini_platform.chat.dto.MessageStatusUpdate;
-import com.minor.alumini_platform.chat.model.Message;
-import com.minor.alumini_platform.chat.model.MessageStatus;
-import com.minor.alumini_platform.chat.model.ConversationParticipant;
-import com.minor.alumini_platform.chat.repository.ConversationParticipantRepository;
+import com.minor.alumini_platform.chat.model.DeliveryStatus;
+import com.minor.alumini_platform.chat.service.ConversationService;
 import com.minor.alumini_platform.chat.service.MessageService;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.messaging.handler.annotation.MessageExceptionHandler;
 import org.springframework.messaging.handler.annotation.MessageMapping;
 import org.springframework.messaging.handler.annotation.Payload;
@@ -23,88 +22,64 @@ import java.util.Map;
 @Controller
 public class ChatController {
 
+    private static final Logger logger = LoggerFactory.getLogger(ChatController.class);
+
     private final MessageService messageService;
     private final SimpMessagingTemplate messagingTemplate;
-    private final ConversationParticipantRepository participantRepository;
+    private final ConversationService conversationService;
 
     public ChatController(MessageService messageService, 
                           SimpMessagingTemplate messagingTemplate,
-                          ConversationParticipantRepository participantRepository) {
+                          ConversationService conversationService) {
         this.messageService = messageService;
         this.messagingTemplate = messagingTemplate;
-        this.participantRepository = participantRepository;
+        this.conversationService = conversationService;
     }
 
     @MessageMapping("/chat.send")
     public void sendMessage(@Payload SendMessageRequest request, Principal principal) {
-        // Verify the sender matches the authenticated user
         String authenticatedUser = principal != null ? principal.getName() : null;
-        if (authenticatedUser == null || !authenticatedUser.equals(request.senderId)) {
-            throw new SecurityException("Sender ID mismatch");
-        }
-
-        // 1. Save to database
-        Message savedMessage = messageService.sendMessage(request);
-        MessageResponse response = messageService.toDto(savedMessage);
-
-        // 2. Notify all participants including the sender
-        List<ConversationParticipant> participants = participantRepository.findByConversationId(request.conversationId);
-        
-        for (ConversationParticipant p : participants) {
-            messagingTemplate.convertAndSendToUser(
-                p.getParticipantId(), 
-                "/queue/messages", 
-                response
-            );
-        }
+        messageService.sendMessage(request, authenticatedUser);
     }
 
     @MessageMapping("/chat.typing")
-    public void handleTyping(@Payload TypingStatus typingStatus) {
-        // Notify other participants in the room
-        try {
-            Long convId = Long.valueOf(typingStatus.getConversationId());
-            List<ConversationParticipant> participants = participantRepository.findByConversationId(convId);
+    public void handleTyping(@Payload TypingStatus typingStatus, Principal principal) {
+        String authenticatedUser = principal != null ? principal.getName() : null;
+        if (authenticatedUser == null || !authenticatedUser.equals(typingStatus.getSenderId())) {
+            throw new SecurityException("Sender ID mismatch");
+        }
 
-            for (ConversationParticipant p : participants) {
-                if (!p.getParticipantId().equals(typingStatus.getSenderId())) {
-                    // Client subscribes to /user/queue/typing
-                    messagingTemplate.convertAndSendToUser(
-                        p.getParticipantId(),
-                        "/queue/typing",
-                        typingStatus
-                    );
-                }
-            }
-        } catch (Exception ignored) {}
+        Long conversationId = Long.valueOf(typingStatus.getConversationId());
+        conversationService.ensureMember(conversationId, authenticatedUser);
+        messagingTemplate.convertAndSend(
+                "/topic/conversations/" + conversationId + "/typing",
+                typingStatus
+        );
     }
 
     @MessageMapping("/chat.status")
-    public void updateStatus(@Payload MessageStatusUpdate update) {
-        try {
-            System.out.println("DEBUG: Updating message " + update.getMessageId() + " to status " + update.getStatus());
-            
-            MessageStatus status = MessageStatus.valueOf(update.getStatus());
-            Message updatedMessage = messageService.updateStatus(update.getMessageId(), status);
-            MessageResponse response = messageService.toDto(updatedMessage);
-
-            System.out.println("DEBUG: Broadcasting status update to conversation " + updatedMessage.getConversation().getId());
-            
-            // Notify all participants about the status change
-            List<ConversationParticipant> participants = participantRepository.findByConversationId(updatedMessage.getConversation().getId());
-            for (ConversationParticipant p : participants) {
-                messagingTemplate.convertAndSendToUser(
-                    p.getParticipantId(),
-                    "/queue/status",
-                    response
-                );
-            }
-        } catch (IllegalArgumentException e) {
-            System.err.println("DEBUG: Invalid status value: " + update.getStatus());
-        } catch (Exception e) {
-            System.err.println("DEBUG: Error updating message status: " + e.getMessage());
-            e.printStackTrace();
+    public void updateStatus(@Payload MessageStatusUpdate update, Principal principal) {
+        String authenticatedUser = principal != null ? principal.getName() : null;
+        if (authenticatedUser == null) {
+            throw new SecurityException("User not authenticated");
         }
+
+        DeliveryStatus status = DeliveryStatus.valueOf(update.getDeliveryStatus().toUpperCase());
+        var updatedMessage = messageService.updateDeliveryStatus(update.getMessageId(), status, authenticatedUser);
+
+        if (status == DeliveryStatus.READ && update.getConversationId() != null) {
+            messageService.markRead(update.getConversationId(), update.getMessageId(), authenticatedUser);
+        }
+
+        if (update.getConversationId() != null) {
+            messagingTemplate.convertAndSend(
+                    "/topic/conversations/" + update.getConversationId() + "/status",
+                    updatedMessage
+            );
+        }
+
+        logger.debug("chat.ws.status.updated messageId={} status={} userId={}",
+                update.getMessageId(), status, authenticatedUser);
     }
 
     @MessageExceptionHandler

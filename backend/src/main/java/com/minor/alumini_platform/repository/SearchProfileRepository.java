@@ -8,6 +8,7 @@ import java.util.List;
 
 public interface SearchProfileRepository extends JpaRepository<SearchProfile, Long> {
     Optional<SearchProfile> findByEnrollmentNumber(String enrollmentNumber);
+    List<SearchProfile> findByEnrollmentNumberIn(List<String> enrollmentNumbers);
     List<SearchProfile> findByUserType(UserType userType);
     List<SearchProfile> findByActiveTrue();
     

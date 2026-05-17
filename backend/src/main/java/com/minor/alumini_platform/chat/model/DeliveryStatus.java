@@ -1,6 +1,6 @@
 package com.minor.alumini_platform.chat.model;
 
-public enum MessageStatus {
+public enum DeliveryStatus {
     SENT,
     DELIVERED,
     READ

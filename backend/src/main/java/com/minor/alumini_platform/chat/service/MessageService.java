@@ -1,10 +1,21 @@
 package com.minor.alumini_platform.chat.service;
 
-import com.minor.alumini_platform.chat.dto.MessageResponse;
+import com.minor.alumini_platform.chat.dto.CursorPageResponse;
+import com.minor.alumini_platform.chat.dto.MessageDto;
 import com.minor.alumini_platform.chat.dto.SendMessageRequest;
-import com.minor.alumini_platform.chat.model.*;
-import com.minor.alumini_platform.chat.repository.*;
+import com.minor.alumini_platform.chat.event.ChatEventPublisher;
+import com.minor.alumini_platform.chat.model.Conversation;
+import com.minor.alumini_platform.chat.model.ConversationMember;
+import com.minor.alumini_platform.chat.model.ConversationType;
+import com.minor.alumini_platform.chat.model.DeliveryStatus;
+import com.minor.alumini_platform.chat.model.Message;
+import com.minor.alumini_platform.chat.model.MessageType;
+import com.minor.alumini_platform.chat.repository.ConversationMemberRepository;
+import com.minor.alumini_platform.chat.repository.ConversationRepository;
+import com.minor.alumini_platform.chat.repository.MessageRepository;
 import com.minor.alumini_platform.service.ConnectionService;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
@@ -12,93 +23,92 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 
 import java.time.LocalDateTime;
+import java.util.Comparator;
 import java.util.List;
+import java.util.Optional;
 import java.util.stream.Collectors;
 
 @Service
 public class MessageService {
 
+    private static final Logger logger = LoggerFactory.getLogger(MessageService.class);
+
     private final MessageRepository messageRepository;
     private final ConversationRepository conversationRepository;
-    private final ConversationParticipantRepository participantRepository;
+    private final ConversationMemberRepository memberRepository;
     private final ConnectionService connectionService;
+    private final ConversationService conversationService;
+    private final ChatEventPublisher eventPublisher;
 
     public MessageService(MessageRepository messageRepository,
                           ConversationRepository conversationRepository,
-                          ConversationParticipantRepository participantRepository,
-                          ConnectionService connectionService) {
+                          ConversationMemberRepository memberRepository,
+                          ConnectionService connectionService,
+                          ConversationService conversationService,
+                          ChatEventPublisher eventPublisher) {
         this.messageRepository = messageRepository;
         this.conversationRepository = conversationRepository;
-        this.participantRepository = participantRepository;
+        this.memberRepository = memberRepository;
         this.connectionService = connectionService;
+        this.conversationService = conversationService;
+        this.eventPublisher = eventPublisher;
     }
 
-    public Message sendMessage(SendMessageRequest req) {
-        // basic validation: require content or mediaUrl
+    @Transactional
+    public MessageDto sendMessage(SendMessageRequest req, String authenticatedUser) {
+        if (authenticatedUser == null || !authenticatedUser.equals(req.senderId)) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Sender does not match authenticated user");
+        }
+
         if ((req.content == null || req.content.trim().isEmpty()) &&
-            (req.mediaUrl == null || req.mediaUrl.trim().isEmpty())) {
+                (req.mediaUrl == null || req.mediaUrl.trim().isEmpty())) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Either content or mediaUrl must be provided");
         }
 
-        // find conversation
-        Conversation conv = conversationRepository.findById(req.conversationId)
-            .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Conversation not found"));
+        Conversation conversation = conversationService.getConversation(req.conversationId);
+        conversationService.ensureMember(req.conversationId, req.senderId);
 
-        // check sender is participant
-        boolean isParticipant = participantRepository.existsByConversationIdAndParticipantId(req.conversationId, req.senderId);
-        if (!isParticipant) {
-            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Sender is not a participant of the conversation");
-        }
-
-        // Block messages if not connected (for PRIVATE conversations)
-        if (conv.getType() == ConversationType.PRIVATE) {
-            String otherParticipantId = conv.getParticipants().stream()
-                    .filter(p -> !p.getParticipantId().equals(req.senderId))
-                    .map(p -> p.getParticipantId())
+        if (conversation.getType() == ConversationType.PRIVATE) {
+            String otherUserId = memberRepository.findByConversationId(req.conversationId).stream()
+                    .map(ConversationMember::getUserId)
+                    .filter(userId -> !userId.equals(req.senderId))
                     .findFirst()
                     .orElse(null);
 
-            if (otherParticipantId != null && !connectionService.areConnected(req.senderId, otherParticipantId)) {
-                throw new ResponseStatusException(HttpStatus.FORBIDDEN, "You must be connected to send private messages");
+            if (otherUserId != null && !connectionService.areConnected(req.senderId, otherUserId)) {
+                throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Users are not connected");
             }
         }
 
-        Message m = new Message();
-        m.setConversation(conv);
-        m.setSenderId(req.senderId);
-        m.setContent(req.content);
-        m.setMediaUrl(req.mediaUrl);
-        m.setSentAt(LocalDateTime.now());
-        m.setStatus(MessageStatus.SENT);
+        Message message = new Message();
+        message.setConversation(conversation);
+        message.setSenderId(req.senderId);
+        message.setContent(req.content);
+        message.setMediaUrl(req.mediaUrl);
+        message.setReplyToMessageId(req.replyToMessageId);
+        message.setMessageType(resolveMessageType(req));
+        message.setDeliveryStatus(DeliveryStatus.SENT);
+        message.setCreatedAt(LocalDateTime.now());
 
-        Message saved = messageRepository.save(m);
-        System.out.println("💾 Message saved to database: id=" + saved.getId() + ", conversationId=" + saved.getConversation().getId() + ", sender=" + saved.getSenderId());
-        return saved;
-    }
+        Message saved = messageRepository.save(message);
 
-    @Transactional(readOnly = true)
-    public List<MessageResponse> getMessages(Long conversationId, int page, int size) {
-        System.out.println("🔍 MessageService: Looking up conversation " + conversationId);
-        conversationRepository.findById(conversationId)
-            .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Conversation not found"));
+        conversation.setLastMessageId(saved.getId());
+        conversation.setLastMessageAt(saved.getCreatedAt());
+        conversationRepository.save(conversation);
 
-        // Count total messages for this conversation
-        long totalCount = messageRepository.countByConversationId(conversationId);
-        System.out.println("🔍 MessageService: Total message count in DB for conversation " + conversationId + ": " + totalCount);
+        memberRepository.findByConversationIdAndUserId(req.conversationId, req.senderId)
+                .ifPresent(member -> {
+                    member.setLastReadMessageId(saved.getId());
+                    memberRepository.save(member);
+                });
 
-        System.out.println("🔍 MessageService: Querying messages for conversation " + conversationId + " (page=" + page + ", size=" + size + ")");
-        List<Message> messages = messageRepository.findByConversationIdOrderBySentAtAsc(conversationId, PageRequest.of(page, size));
-        System.out.println("🔍 MessageService: Found " + messages.size() + " messages in database");
-        
-        // Log each message
-        for (int i = 0; i < messages.size(); i++) {
-            Message m = messages.get(i);
-            System.out.println("  Message " + (i+1) + ": id=" + m.getId() + ", sender=" + m.getSenderId() + ", content=" + (m.getContent() != null ? m.getContent().substring(0, Math.min(20, m.getContent().length())) : "null") + "...");
-        }
-        
-        List<MessageResponse> result = messages.stream().map(this::toDto).collect(Collectors.toList());
-        System.out.println("🔍 MessageService: Mapped to " + result.size() + " DTOs");
-        return result;
+        MessageDto dto = toDto(saved);
+        eventPublisher.messageSent(conversation.getId(), dto);
+        eventPublisher.conversationUpdated(conversation.getId());
+
+        logger.info("chat.message.sent convId={} messageId={} senderId={}",
+                conversation.getId(), saved.getId(), saved.getSenderId());
+        return dto;
     }
 
     /**
@@ -116,53 +126,87 @@ public class MessageService {
      * @return List of messages in ascending order (oldest first)
      */
     @Transactional(readOnly = true)
-    public List<MessageResponse> getMessagesWithCursor(Long conversationId, Long cursor, int limit) {
-        System.out.println("DEBUG getMessagesWithCursor: convId=" + conversationId + ", cursor=" + cursor + ", limit=" + limit);
-        
+    public CursorPageResponse<MessageDto> getMessagesWithCursor(Long conversationId, Long cursor, int limit, String userId) {
+        conversationService.ensureMember(conversationId, userId);
         List<Message> messages;
+        int pageSize = limit + 1;
         if (cursor == null || cursor == 0) {
-            System.out.println("DEBUG: Fetching LATEST messages (initial load)");
-            messages = messageRepository.findLatestMessages(conversationId, PageRequest.of(0, limit));
+            messages = messageRepository.findLatestMessages(conversationId, PageRequest.of(0, pageSize));
         } else {
-            System.out.println("DEBUG: Fetching OLDER messages (before cursor " + cursor + ")");
-            messages = messageRepository.findOlderMessages(conversationId, cursor, PageRequest.of(0, limit));
+            messages = messageRepository.findOlderMessages(conversationId, cursor, PageRequest.of(0, pageSize));
         }
-        
-        System.out.println("DEBUG: Found " + messages.size() + " messages in DB");
-        if (!messages.isEmpty()) {
-            System.out.println("DEBUG: Raw from DB - First id=" + messages.get(0).getId() + ", Last id=" + messages.get(messages.size()-1).getId());
+
+        boolean hasMore = messages.size() > limit;
+        if (hasMore) {
+            messages = messages.subList(0, limit);
         }
-        
-        // Sort by ID ascending to ensure strict chronological order (oldest → newest)
-        // This is critical for frontend prepend logic and cursor-based pagination
-        List<MessageResponse> result = messages.stream()
-            .sorted((m1, m2) -> m1.getId().compareTo(m2.getId()))
-            .map(this::toDto)
-            .collect(Collectors.toList());
-        
-        if (!result.isEmpty()) {
-            System.out.println("DEBUG: After sorting - First id=" + result.get(0).id + ", Last id=" + result.get(result.size()-1).id);
+
+        List<MessageDto> result = messages.stream()
+                .sorted(Comparator.comparing(Message::getId))
+                .map(this::toDto)
+                .collect(Collectors.toList());
+
+        String nextCursor = null;
+        if (hasMore && !result.isEmpty()) {
+            nextCursor = result.get(0).id.toString();
         }
-        System.out.println("DEBUG: Returning " + result.size() + " DTOs in ascending order");
-        return result;
+
+        return CursorPageResponse.of(result, nextCursor, hasMore);
     }
 
-    public Message updateStatus(Long messageId, MessageStatus status) {
-        Message m = messageRepository.findById(messageId)
-            .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Message not found"));
-        m.setStatus(status);
-        return messageRepository.save(m);
+    @Transactional
+    public MessageDto updateDeliveryStatus(Long messageId, DeliveryStatus status, String userId) {
+        Message message = messageRepository.findById(messageId)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Message not found"));
+
+        conversationService.ensureMember(message.getConversation().getId(), userId);
+
+        message.setDeliveryStatus(status);
+        Message saved = messageRepository.save(message);
+
+        logger.info("chat.message.status convId={} messageId={} status={} userId={}",
+                saved.getConversation().getId(), saved.getId(), status, userId);
+        return toDto(saved);
     }
 
-    public MessageResponse toDto(Message m) {
-        MessageResponse r = new MessageResponse();
-        r.id = m.getId();
-        r.senderId = m.getSenderId();
-        r.content = m.getContent();
-        r.mediaUrl = m.getMediaUrl();
-        r.sentAt = m.getSentAt();
-        r.conversationId = m.getConversation().getId();
-        r.status = m.getStatus().name();
-        return r;
+    @Transactional
+    public void markRead(Long conversationId, Long messageId, String userId) {
+        ConversationMember member = conversationService.getMemberOrThrow(conversationId, userId);
+        Long current = Optional.ofNullable(member.getLastReadMessageId()).orElse(0L);
+        if (messageId != null && messageId > current) {
+            member.setLastReadMessageId(messageId);
+            memberRepository.save(member);
+            eventPublisher.messageRead(conversationId, userId, messageId);
+        }
+    }
+
+    public MessageDto toDto(Message message) {
+        MessageDto dto = new MessageDto();
+        dto.id = message.getId();
+        dto.conversationId = message.getConversation().getId();
+        dto.senderId = message.getSenderId();
+        dto.content = message.getContent();
+        dto.mediaUrl = message.getMediaUrl();
+        dto.createdAt = message.getCreatedAt();
+        dto.editedAt = message.getEditedAt();
+        dto.deletedAt = message.getDeletedAt();
+        dto.replyToMessageId = message.getReplyToMessageId();
+        dto.messageType = message.getMessageType();
+        dto.deliveryStatus = message.getDeliveryStatus();
+        return dto;
+    }
+
+    private MessageType resolveMessageType(SendMessageRequest req) {
+        if (req.messageType != null) {
+            try {
+                return MessageType.valueOf(req.messageType.toUpperCase());
+            } catch (IllegalArgumentException ignored) {
+                return MessageType.TEXT;
+            }
+        }
+        if (req.mediaUrl != null && !req.mediaUrl.isBlank()) {
+            return MessageType.MEDIA;
+        }
+        return MessageType.TEXT;
     }
 }

@@ -5,4 +5,6 @@ public class SendMessageRequest {
     public String senderId;
     public String content;     // optional if mediaUrl provided
     public String mediaUrl;    // optional
+    public Long replyToMessageId;
+    public String messageType; // TEXT, MEDIA, SYSTEM
 }

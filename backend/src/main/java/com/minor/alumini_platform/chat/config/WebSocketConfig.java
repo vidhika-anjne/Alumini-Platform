@@ -2,6 +2,7 @@ package com.minor.alumini_platform.chat.config;
 
 import com.minor.alumini_platform.security.JwtUtil;
 import com.minor.alumini_platform.security.CustomUserDetailsService;
+import com.minor.alumini_platform.chat.repository.ConversationMemberRepository;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.core.Ordered;
@@ -24,19 +25,29 @@ import org.springframework.web.socket.config.annotation.StompEndpointRegistry;
 import org.springframework.web.socket.config.annotation.WebSocketMessageBrokerConfigurer;
 import org.springframework.web.socket.server.HandshakeInterceptor;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+
 import java.util.Map;
-import org.springframework.web.socket.config.annotation.WebSocketMessageBrokerConfigurer;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 @Configuration
 @EnableWebSocketMessageBroker
 @Order(Ordered.HIGHEST_PRECEDENCE)
 public class WebSocketConfig implements WebSocketMessageBrokerConfigurer {
 
+    private static final Logger logger = LoggerFactory.getLogger(WebSocketConfig.class);
+    private static final Pattern CONVERSATION_DESTINATION = Pattern.compile("^/topic/conversations/(\\d+)(?:/.*)?$");
+
     @Autowired
     private JwtUtil jwtUtil;
 
     @Autowired
     private CustomUserDetailsService userDetailsService;
+
+    @Autowired
+    private ConversationMemberRepository conversationMemberRepository;
 
     @Override
     public void configureMessageBroker(MessageBrokerRegistry config) {
@@ -97,18 +108,32 @@ public class WebSocketConfig implements WebSocketMessageBrokerConfigurer {
                     if (token != null && !token.isEmpty()) {
                         try {
                             String username = jwtUtil.extractUsername(token);
-                            System.out.println("WebSocket auth attempt for user: " + username);
+                            logger.debug("chat.ws.auth.attempt userId={}", username);
                             if (username != null) {
                                 UserDetails userDetails = userDetailsService.loadUserByUsername(username);
                                 if (jwtUtil.validateToken(token, userDetails.getUsername())) {
                                     UsernamePasswordAuthenticationToken auth = new UsernamePasswordAuthenticationToken(
                                             userDetails, null, userDetails.getAuthorities());
                                     accessor.setUser(auth);
-                                    System.out.println("WebSocket authenticated for user: " + username);
+                                    logger.info("chat.ws.auth.success userId={}", username);
                                 }
                             }
                         } catch (Exception e) {
-                            System.err.println("WebSocket auth failed: " + e.getMessage());
+                            logger.warn("chat.ws.auth.failed reason={}", e.getMessage());
+                        }
+                    }
+                }
+
+                if (StompCommand.SUBSCRIBE.equals(accessor.getCommand())) {
+                    String destination = accessor.getDestination();
+                    if (destination != null) {
+                        Matcher matcher = CONVERSATION_DESTINATION.matcher(destination);
+                        if (matcher.matches()) {
+                            Long conversationId = Long.valueOf(matcher.group(1));
+                            String userId = accessor.getUser() != null ? accessor.getUser().getName() : null;
+                            if (userId == null || !conversationMemberRepository.existsByConversationIdAndUserId(conversationId, userId)) {
+                                throw new SecurityException("User not a conversation member");
+                            }
                         }
                     }
                 }

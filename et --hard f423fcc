@@ -1,0 +1,70 @@
+[33mebf7f20[m[33m ([m[1;36mHEAD[m[33m -> [m[1;32mmain[m[33m)[m HEAD@{0}: reset: moving to HEAD@{9}
+[33m59b49f3[m HEAD@{1}: reset: moving to HEAD@{9}
+[33mf423fcc[m HEAD@{2}: rebase (abort): returning to refs/heads/main
+[33m9212e23[m[33m ([m[1;31morigin/main[m[33m)[m HEAD@{3}: pull --rebase (start): checkout 9212e23d8b03097452b78987f50e76bd0b91a015
+[33mf423fcc[m HEAD@{4}: commit: final commit
+[33m7956dd4[m HEAD@{5}: commit: fix(chat) : fetched the history of chates
+[33m9cd2aa5[m HEAD@{6}: commit: ha
+[33mc98027c[m HEAD@{7}: pull: Fast-forward
+[33mebf7f20[m[33m ([m[1;36mHEAD[m[33m -> [m[1;32mmain[m[33m)[m HEAD@{8}: reset: moving to HEAD
+[33mebf7f20[m[33m ([m[1;36mHEAD[m[33m -> [m[1;32mmain[m[33m)[m HEAD@{9}: pull --rebase (finish): returning to refs/heads/main
+[33mebf7f20[m[33m ([m[1;36mHEAD[m[33m -> [m[1;32mmain[m[33m)[m HEAD@{10}: pull --rebase (pick): fix(chat) : corrected the chat features.
+[33m59b49f3[m HEAD@{11}: pull --rebase (pick): feat(stings) : added strings to implement embeddings
+[33m87fa0ea[m HEAD@{12}: pull --rebase (start): checkout 87fa0eadf7bd4b082a9a141d711158492ce4040a
+[33m9443423[m HEAD@{13}: commit: fix(chat) : corrected the chat features.
+[33me1a8550[m HEAD@{14}: pull --rebase (finish): returning to refs/heads/main
+[33me1a8550[m HEAD@{15}: pull --rebase (pick): feat(stings) : added strings to implement embeddings
+[33m1ad1042[m HEAD@{16}: pull --rebase (start): checkout 1ad104201cf6dd33827a5cbc5f8dc6b7e351824a
+[33m47eeedc[m HEAD@{17}: commit: feat(stings) : added strings to implement embeddings
+[33mde8338e[m HEAD@{18}: commit: fix(connect) : alumni can connect with alumni
+[33m2c2e044[m HEAD@{19}: pull --rebase (finish): returning to refs/heads/main
+[33m2c2e044[m HEAD@{20}: pull --rebase (pick): fix(profile) : added profile picture, gitbhub and linkdin url sections
+[33m1901b72[m HEAD@{21}: pull --rebase (start): checkout 1901b722eb18c81cec10c0896d10547fd330bfe9
+[33m5b805ec[m HEAD@{22}: commit: fix(profile) : added profile picture, gitbhub and linkdin url sections
+[33ma7e09cb[m HEAD@{23}: commit: feat(cache) : added redis cache in connections and aprovals
+[33m6acb0e1[m HEAD@{24}: commit: fix(profile update) : correctly implemented the profile update feature
+[33m5808dd6[m HEAD@{25}: commit: fix(alumni bio) : added the feature of alumni to help in vector embeddings
+[33m829c129[m HEAD@{26}: pull --rebase (finish): returning to refs/heads/main
+[33m829c129[m HEAD@{27}: pull --rebase (pick): feat(demo data) : data upload for student and alumni profiles
+[33m3201258[m HEAD@{28}: pull --rebase (start): checkout 320125873fd11700c35fea0f10ca442a2618dd46
+[33ma9615ef[m HEAD@{29}: commit: feat(demo data) : data upload for student and alumni profiles
+[33mb4a8d98[m HEAD@{30}: commit: fix(auto alumni) : made the changes to compulsarily ask for end date
+[33m15e208c[m HEAD@{31}: pull --rebase (finish): returning to refs/heads/main
+[33m15e208c[m HEAD@{32}: pull --rebase (pick): feat(connections) : alumni and students can connect with each other and applied chat restrictions to only connected participants
+[33m8994b18[m HEAD@{33}: pull --rebase (start): checkout 8994b18f5227cae6609dadffee1953d71edeeabb
+[33m520d7fa[m HEAD@{34}: commit: feat(connections) : alumni and students can connect with each other and applied chat restrictions to only connected participants
+[33m45dd35a[m HEAD@{35}: commit: feat(delete account) : add the funtionality to delete the users account
+[33m1d1d5bd[m HEAD@{36}: commit: fix(otp) : final correct vridivation endpoint at the time of registration
+[33m1a6d049[m HEAD@{37}: pull: Fast-forward
+[33m4cd5773[m HEAD@{38}: pull --rebase (finish): returning to refs/heads/main
+[33m4cd5773[m HEAD@{39}: pull --rebase (pick): fix(otp) : added otp send and verification endpoint
+[33m88a05b1[m HEAD@{40}: pull --rebase (start): checkout 88a05b15e1e98df13f0146ac820bb3d274dff401
+[33m1f60e0c[m HEAD@{41}: commit: fix(otp) : added otp send and verification endpoint
+[33ma0222c3[m HEAD@{42}: commit: feat(search) : combine search feature for both alumni and students
+[33ma8ffe01[m HEAD@{43}: pull --rebase (finish): returning to refs/heads/main
+[33ma8ffe01[m HEAD@{44}: pull --rebase (pick): feat(conversion) : added expected end date and student to alumni conversion
+[33mbf58eb7[m HEAD@{45}: pull --rebase (pick): fix(otp) : correctly integerated the opt functionality with auth
+[33mb6af425[m HEAD@{46}: pull --rebase (start): checkout b6af4253b0c659a374c22bd4d75fba913a289c87
+[33m42e7212[m HEAD@{47}: reset: moving to HEAD
+[33m42e7212[m HEAD@{48}: commit: feat(conversion) : added expected end date and student to alumni conversion
+[33mab235f0[m HEAD@{49}: commit: fix(otp) : correctly integerated the opt functionality with auth
+[33m36c1d86[m HEAD@{50}: pull: Fast-forward
+[33m0d17bf1[m HEAD@{51}: commit: fix(chat) : updated websocket configuration
+[33m1ec8c7e[m HEAD@{52}: commit: feat(authentication) : applied jwt authentication and removed the recommendation logic
+[33m9443c6e[m HEAD@{53}: checkout: moving from development to main
+[33m6c6193d[m[33m ([m[1;31morigin/development[m[33m, [m[1;32mdevelopment[m[33m)[m HEAD@{54}: commit: feat(authentication) : added authentication and removed the recommendation logic
+[33me9c51dd[m HEAD@{55}: pull: Fast-forward
+[33me6b0260[m HEAD@{56}: checkout: moving from main to development
+[33m9443c6e[m HEAD@{57}: checkout: moving from development to main
+[33me6b0260[m HEAD@{58}: reset: moving to HEAD
+[33me6b0260[m HEAD@{59}: checkout: moving from main to development
+[33m9443c6e[m HEAD@{60}: commit: feat(recommendations) : added score based alumni recommendations to connect
+[33mf48c4ba[m HEAD@{61}: commit: fix(chat) : complete chat implemented
+[33ma2476cc[m HEAD@{62}: commit: feat(chat): implement conversation and participant management
+[33m90ffae4[m HEAD@{63}: commit: feat(student): add Student entity with OTP-based registration
+[33md0edc25[m HEAD@{64}: commit: fix(api) : removed application.properties
+[33ma8d4d75[m HEAD@{65}: commit: feat(posts): add Cloudinary integration and Post entity
+[33m486da64[m HEAD@{66}: commit: created student profile
+[33mfcfb40f[m HEAD@{67}: commit: Alumni profile and experience added
+[33mda45c56[m HEAD@{68}: Branch: renamed refs/heads/master to refs/heads/main
+[33mda45c56[m HEAD@{70}: commit (initial): Initial Commit

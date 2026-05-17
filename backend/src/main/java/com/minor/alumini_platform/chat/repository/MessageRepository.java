@@ -11,7 +11,7 @@ import java.util.List;
 import java.util.Optional;
 
 public interface MessageRepository extends JpaRepository<Message, Long> {
-    List<Message> findByConversationIdOrderBySentAtAsc(Long conversationId, Pageable pageable);
+    List<Message> findByConversationIdOrderByCreatedAtAsc(Long conversationId, Pageable pageable);
 
     /**
      * Finds messages OLDER than the specified cursor (id < cursor).
@@ -30,5 +30,15 @@ public interface MessageRepository extends JpaRepository<Message, Long> {
 
     long countByConversationId(Long conversationId);
 
-    Optional<Message> findTopByConversationIdOrderBySentAtDesc(Long conversationId);
+    long countByConversationIdAndIdGreaterThan(Long conversationId, Long messageId);
+
+    Optional<Message> findTopByConversationIdOrderByIdDesc(Long conversationId);
+
+    @Query(value = "SELECT m.conversation_id AS conversationId, COUNT(*) AS unreadCount " +
+            "FROM messages m " +
+            "JOIN conversation_members cm ON cm.conversation_id = m.conversation_id " +
+            "WHERE cm.user_id = :userId " +
+            "AND m.id > COALESCE(cm.last_read_message_id, 0) " +
+            "GROUP BY m.conversation_id", nativeQuery = true)
+    List<UnreadCountProjection> findUnreadCountsByUserId(@Param("userId") String userId);
 }
