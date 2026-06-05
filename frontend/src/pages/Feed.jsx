@@ -84,7 +84,7 @@ export default function Feed() {
   const [postPrompt, setPostPrompt] = useState('')
   const [activeFilter, setActiveFilter] = useState(feedFilters[0])
   const [isPostModalOpen, setIsPostModalOpen] = useState(false)
-  const { token, userType, user } = useAuth()
+  const { token, userType, user, updateUser } = useAuth()
   const { theme } = useTheme()
 
   const load = async () => {
@@ -118,6 +118,30 @@ export default function Feed() {
     setIsPostModalOpen(true)
   }
 
+  const handleLikePost = (postId) => {
+    setPosts(prev => prev.map(post => {
+      if (post.id === postId) {
+        const isLiked = post.likedByMe;
+        return {
+          ...post,
+          likedByMe: !isLiked,
+          reactionsCount: (post.reactionsCount || 0) + (isLiked ? -1 : 1)
+        }
+      }
+      return post;
+    }));
+  };
+
+  const handleFollowUser = (alumniId) => {
+    // Local optimistic update for "Dynamic" feel
+    setPosts(prev => prev.map(post => {
+      if (post.alumni?.id === alumniId) {
+        return { ...post, isFollowed: !post.isFollowed }
+      }
+      return post;
+    }));
+  };
+
   useEffect(() => { load() }, [])
 
   const surface = theme === 'dark'
@@ -141,29 +165,48 @@ export default function Feed() {
     >
       <div className="mx-auto flex w-full max-w-6xl flex-col gap-6 lg:flex-row">
         <main className="flex-1 space-y-6 px-25 ">
-          <header className={`${surface} rounded-2xl py-6 px-10 space-y-4`}>
-            <div>
-              <p className="text-2xl font-semibold">Community Feed</p>
-              <p className={`text-sm ${subtleText}`}>
-                Stay close to alumni moves, mentoring moments, and curated opportunities
-              </p>
+          <header className="relative overflow-hidden rounded-3xl bg-emerald-600 p-8 shadow-xl shadow-emerald-500/20 dark:bg-emerald-700">
+            <div className="relative z-10 flex flex-col gap-6 md:flex-row md:items-center md:justify-between">
+              <div>
+                <h1 className="text-3xl font-extrabold text-white">Community Feed</h1>
+                <p className="mt-2 text-emerald-100 opacity-90">
+                  Stay close to alumni moves, mentoring moments, and curated opportunities.
+                </p>
+              </div>
+              <div className="flex -space-x-3 overflow-hidden">
+                {[1, 2, 3, 4].map((i) => (
+                  <div key={i} className="inline-block h-10 w-10 rounded-full border-2 border-emerald-600 bg-emerald-200 ring-2 ring-white dark:border-emerald-700 dark:ring-slate-900">
+                    <div className="flex h-full w-full items-center justify-center text-[10px] font-bold text-emerald-600">
+                      U{i}
+                    </div>
+                  </div>
+                ))}
+                <div className="flex h-10 w-10 items-center justify-center rounded-full border-2 border-emerald-600 bg-emerald-500 text-[10px] font-bold text-white ring-2 ring-white dark:border-emerald-700 dark:ring-slate-900">
+                  +12
+                </div>
+              </div>
             </div>
-            <div className="flex flex-wrap gap-3">
+            
+            <div className="mt-8 flex flex-wrap gap-2">
               {feedFilters.map((filter) => (
                 <button
                   key={filter}
                   type="button"
                   onClick={() => setActiveFilter(filter)}
-                  className={`rounded-full border px-4 py-1.5 text-sm font-medium transition ${
+                  className={`rounded-full px-5 py-2 text-sm font-semibold transition-all duration-200 ${
                     activeFilter === filter
-                      ? 'border-indigo-500 bg-indigo-50 text-indigo-700 dark:bg-indigo-500/20 dark:text-indigo-200'
-                      : 'border-slate-200 text-slate-500 hover:border-indigo-200 hover:text-indigo-600 dark:border-slate-700'
+                      ? 'bg-white text-emerald-600 shadow-lg'
+                      : 'bg-emerald-500/30 text-emerald-50 hover:bg-emerald-500/50'
                   }`}
                 >
                   {filter}
                 </button>
               ))}
             </div>
+
+            {/* Decorative circles */}
+            <div className="absolute -right-4 -top-4 h-32 w-32 rounded-full bg-white/10 blur-2xl" />
+            <div className="absolute -bottom-8 left-1/2 h-40 w-40 -translate-x-1/2 rounded-full bg-teal-500/20 blur-3xl" />
           </header>
 
           {userType === 'alumni' && (
@@ -187,7 +230,7 @@ export default function Feed() {
             )}
 
             {postsList.map((post) => {
-              const authorName = post.alumni?.fullName || post.alumni?.name || 'Alumni contributor'
+              const authorName = post.alumni?.fullName || post.alumni?.name || 'Alumni'
               const authorHeadline = post.alumni?.designation || post.alumni?.currentCompany || 'Community mentor'
               const authorInitials = getInitials(authorName)
               const isOwnPost = userType === 'alumni' && post.alumni?.id === user?.id
@@ -254,15 +297,12 @@ export default function Feed() {
                         <span aria-hidden>👍</span> React
                       </button>
                       <button type="button" className="flex items-center gap-1 font-medium transition hover:text-indigo-600">
-                        <span aria-hidden>💬</span> Comment
-                      </button>
-                      <button type="button" className="flex items-center gap-1 font-medium transition hover:text-indigo-600">
-                        <span aria-hidden>🔗</span> Share
+                        <span aria-hidden>💬</span> Comment ({(post.commentsCount || 0)})
                       </button>
                     </div>
-                    <span className={`${subtleText}`}>
-                      by alumni #{post.alumni?.id || 'community'}
-                    </span>
+                    <button type="button" className="flex items-center gap-1 font-medium transition hover:text-indigo-600">
+                      <span aria-hidden>🔗</span> Share
+                    </button>
                   </div>
                 </article>
               )
@@ -272,40 +312,102 @@ export default function Feed() {
 
         <aside className="hidden lg:flex w-[280px] flex-col gap-6">
           {isAuthenticated ? (
-            <section className={`${surface} overflow-hidden rounded-2xl`}>
-              <div className={`${heroAccent} h-20 w-full`} />
-              <div className="space-y-4 px-5 pb-6 pt-0">
-                <div className="-mt-8 flex items-center gap-4">
-                  <div className="flex h-16 w-16 items-center justify-center rounded-full bg-white text-lg font-semibold text-indigo-600 shadow-lg">
-                    {initials}
+            <>
+              {/* XP & Level Section */}
+              <section className={`${surface} rounded-2xl p-5 space-y-4`}>
+                <div className="flex items-center justify-between">
+                  <span className="text-xs font-bold uppercase tracking-wider text-orange-500">Your Progress</span>
+                  <span className="flex h-6 w-6 items-center justify-center rounded-full bg-orange-100 text-[10px] font-bold text-orange-600 dark:bg-orange-500/20 dark:text-orange-400">
+                    L5
+                  </span>
+                </div>
+                
+                <div className="space-y-2">
+                  <div className="flex justify-between text-sm">
+                    <span className="font-medium">Experience Points</span>
+                    <span className="font-bold text-emerald-600 dark:text-emerald-400">{user?.xp || 0} XP</span>
                   </div>
-                  <div>
-                    <p className="text-lg font-semibold leading-tight">
-                      {user?.fullName || user?.name || 'Welcome back'}
-                    </p>
-                    <p className={`text-sm ${subtleText}`}>
-                      {user?.designation || user?.currentCompany || 'Alumni contributor'}
-                    </p>
+                  <div className="h-2 w-full overflow-hidden rounded-full bg-slate-100 dark:bg-slate-800">
+                    <div 
+                      className="h-full bg-gradient-to-r from-emerald-400 to-emerald-600 transition-all duration-1000" 
+                      style={{ width: `${Math.min((user?.xp || 0) / 20, 100)}%` }}
+                    />
+                  </div>
+                  <p className="text-[10px] text-slate-400">
+                    Next level at {(Math.floor((user?.xp || 0) / 1000) + 1) * 1000} XP
+                  </p>
+                </div>
+
+                <div className="grid grid-cols-2 gap-2 pt-2">
+                  <div className="rounded-xl bg-emerald-50/50 p-2 text-center dark:bg-emerald-500/5">
+                    <p className="text-xs text-slate-400 font-medium">Streak</p>
+                    <p className="text-sm font-bold text-emerald-600 dark:text-emerald-400">🔥 {user?.streak || 0}</p>
+                  </div>
+                  <div className="rounded-xl bg-teal-50/50 p-2 text-center dark:bg-teal-500/5">
+                    <p className="text-xs text-slate-400 font-medium">Solved</p>
+                    <p className="text-sm font-bold text-teal-600 dark:text-teal-400">✅ {user?.problemsSolved || 0}</p>
                   </div>
                 </div>
-                <div className="rounded-xl p-4 text-sm">
-                  <dl className="space-y-2">
-                    <div className="flex items-center justify-between">
-                      <dt className={`${subtleText}`}>Weekly reach</dt>
-                      <dd className="font-semibold">+24%</dd>
+
+                <button 
+                  onClick={async () => {
+                    const endpoint = userType === 'alumni' ? 'alumni' : 'students';
+                    try {
+                      const { data } = await api.post(`/api/v1/${endpoint}/${user?.enrollmentNumber}/solve-problem`);
+                      if (data.success) {
+                        const updatedUser = userType === 'alumni' ? data.alumni : data.student;
+                        updateUser({ 
+                           ...user, 
+                           xp: updatedUser.xp, 
+                           streak: updatedUser.streak,
+                           problemsSolved: updatedUser.problemsSolved 
+                        });
+                      }
+                    } catch (err) {
+                      console.error("XP update failed", err);
+                    }
+                  }}
+                  className="w-full mt-2 rounded-xl bg-slate-900 py-2.5 text-xs font-bold text-white transition hover:bg-slate-800 dark:bg-emerald-600 dark:hover:bg-emerald-700 shadow-md hover:shadow-lg active:scale-95"
+                >
+                  Solve a Problem (+50 XP)
+                </button>
+              </section>
+
+              <section className={`${surface} overflow-hidden rounded-2xl`}>
+                <div className={`${heroAccent} h-20 w-full`} />
+                <div className="space-y-4 px-5 pb-6 pt-0">
+                  <div className="-mt-8 flex items-center gap-4">
+                    <div className="flex h-16 w-16 items-center justify-center rounded-full bg-white text-lg font-semibold text-emerald-600 shadow-lg dark:bg-slate-800 dark:text-emerald-400">
+                      {initials}
                     </div>
-                    <div className="flex items-center justify-between">
-                      <dt className={`${subtleText}`}>Mentorship pings</dt>
-                      <dd className="font-semibold">9</dd>
+                    <div>
+                      <p className="text-lg font-semibold leading-tight">
+                        {user?.fullName || user?.name || 'Welcome back'}
+                      </p>
+                      <p className={`text-sm ${subtleText}`}>
+                        {user?.designation || user?.currentCompany || 'Alumni'}
+                      </p>
                     </div>
-                    <div className="flex items-center justify-between">
-                      <dt className={`${subtleText}`}>Profile views</dt>
-                      <dd className="font-semibold">312</dd>
-                    </div>
-                  </dl>
+                  </div>
+                  <div className="rounded-xl p-4 text-sm bg-slate-50/50 dark:bg-slate-900/40">
+                    <dl className="space-y-2">
+                      <div className="flex items-center justify-between">
+                        <dt className={`${subtleText}`}>Weekly reach</dt>
+                        <dd className="font-semibold text-emerald-500">+24%</dd>
+                      </div>
+                      <div className="flex items-center justify-between">
+                        <dt className={`${subtleText}`}>Mentorship pings</dt>
+                        <dd className="font-semibold">9</dd>
+                      </div>
+                      <div className="flex items-center justify-between">
+                        <dt className={`${subtleText}`}>Profile views</dt>
+                        <dd className="font-semibold">312</dd>
+                      </div>
+                    </dl>
+                  </div>
                 </div>
-              </div>
-            </section>
+              </section>
+            </>
           ) : (
             <section className={`${surface} overflow-hidden rounded-2xl`}>
               <div className="bg-gradient-to-br from-indigo-500 to-purple-600 h-20 w-full" />

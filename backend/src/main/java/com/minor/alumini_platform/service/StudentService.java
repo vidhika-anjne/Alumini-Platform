@@ -1,5 +1,6 @@
 package com.minor.alumini_platform.service;
 import com.minor.alumini_platform.dto.StudentStatusCheckResult;
+import com.minor.alumini_platform.enums.AccountStatus;
 import com.minor.alumini_platform.enums.AlumniDecisionStatus;
 import com.minor.alumini_platform.enums.Status;
 import com.minor.alumini_platform.model.Alumni;
@@ -71,7 +72,8 @@ public class StudentService {
     }
     public Student loginStudent(String enrollmentNumber, String password) {
         Student student = studentRepository.findByEnrollmentNumber(enrollmentNumber).orElse(null);
-        if (student != null && passwordEncoder.matches(password, student.getPassword())) {
+        if (student != null && student.getAccountStatus() == AccountStatus.ACTIVE
+                && passwordEncoder.matches(password, student.getPassword())) {
             return student;
         }
         return null;
@@ -113,7 +115,8 @@ public class StudentService {
     public void deleteStudentAccount(String enrollmentNumber) {
         Student student = studentRepository.findByEnrollmentNumber(enrollmentNumber)
                 .orElseThrow(() -> new RuntimeException("Student not found"));
-        studentRepository.delete(student);
+        student.setAccountStatus(AccountStatus.DELETED);
+        studentRepository.save(student);
     }
 
     public Student uploadAvatar(String enrollmentNumber, MultipartFile file) throws Exception {
@@ -130,6 +133,23 @@ public class StudentService {
                 .orElseThrow(() -> new RuntimeException("Student not found"));
 
         student.setAvatarUrl(imageUrl);
+        return studentRepository.save(student);
+    }
+
+    @Transactional
+    public Student addXp(String enrollmentNumber, int points) {
+        Student student = studentRepository.findByEnrollmentNumber(enrollmentNumber)
+                .orElseThrow(() -> new RuntimeException("Student not found"));
+
+        int currentXp = student.getXp() != null ? student.getXp() : 0;
+        student.setXp(currentXp + points);
+
+        // Update problems solved
+        student.setProblemsSolved((student.getProblemsSolved() != null ? student.getProblemsSolved() : 0) + 1);
+
+        // Simple streak logic
+        student.setStreak((student.getStreak() != null ? student.getStreak() : 0) + 1);
+
         return studentRepository.save(student);
     }
 

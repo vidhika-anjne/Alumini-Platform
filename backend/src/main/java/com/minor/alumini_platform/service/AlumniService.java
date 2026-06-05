@@ -1,5 +1,6 @@
 package com.minor.alumini_platform.service;
 
+import com.minor.alumini_platform.enums.AccountStatus;
 import com.minor.alumini_platform.model.Alumni;
 import com.minor.alumini_platform.model.Experience;
 import com.minor.alumini_platform.model.Student;
@@ -57,7 +58,8 @@ public class AlumniService {
 
     public Alumni loginAlumni(String enrollmentNumber, String password) {
         Alumni alumni = alumniRepository.findByEnrollmentNumber(enrollmentNumber).orElse(null);
-        if (alumni != null && passwordEncoder.matches(password, alumni.getPassword())) {
+        if (alumni != null && alumni.getAccountStatus() == AccountStatus.ACTIVE
+                && passwordEncoder.matches(password, alumni.getPassword())) {
             return alumni;
         }
         return null;
@@ -131,8 +133,8 @@ public class AlumniService {
     public void deleteAlumniAccount(String enrollmentNumber) {
         Alumni alumni = alumniRepository.findByEnrollmentNumber(enrollmentNumber)
                 .orElseThrow(() -> new RuntimeException("Alumni not found"));
-        // CascadeType.ALL on experiences and posts will handle those
-        alumniRepository.delete(alumni);
+        alumni.setAccountStatus(AccountStatus.DELETED);
+        alumniRepository.save(alumni);
     }
 
     public Alumni uploadAvatar(String enrollmentNumber, MultipartFile file) throws Exception {
@@ -152,6 +154,20 @@ public class AlumniService {
         return alumniRepository.save(alumni);
     }
 
-    
-
+    @Transactional
+    public Alumni addXp(String enrollmentNumber, int points) {
+        Alumni alumni = alumniRepository.findByEnrollmentNumber(enrollmentNumber)
+                .orElseThrow(() -> new RuntimeException("Alumni not found"));
+        
+        int currentXp = alumni.getXp() != null ? alumni.getXp() : 0;
+        alumni.setXp(currentXp + points);
+        
+        // Update problems solved
+        alumni.setProblemsSolved((alumni.getProblemsSolved() != null ? alumni.getProblemsSolved() : 0) + 1);
+        
+        // Simple streak logic: incrementing by 1 for simplicity
+        alumni.setStreak((alumni.getStreak() != null ? alumni.getStreak() : 0) + 1);
+        
+        return alumniRepository.save(alumni);
+    }
 }

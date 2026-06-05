@@ -59,7 +59,7 @@ public class WebSocketConfig implements WebSocketMessageBrokerConfigurer {
     @Override
     public void registerStompEndpoints(StompEndpointRegistry registry) {
         registry.addEndpoint("/ws-chat")
-                .setAllowedOrigins("http://localhost:3000", "http://127.0.0.1:3000","http://localhost:5173", "http://127.0.0.1:5173")
+                .setAllowedOriginPatterns("*")
                 .addInterceptors(new HandshakeInterceptor() {
                     @Override
                     public boolean beforeHandshake(ServerHttpRequest request, ServerHttpResponse response, WebSocketHandler wsHandler, Map<String, Object> attributes) throws Exception {
@@ -111,7 +111,7 @@ public class WebSocketConfig implements WebSocketMessageBrokerConfigurer {
                             logger.debug("chat.ws.auth.attempt userId={}", username);
                             if (username != null) {
                                 UserDetails userDetails = userDetailsService.loadUserByUsername(username);
-                                if (jwtUtil.validateToken(token, userDetails.getUsername())) {
+                                if (jwtUtil.validateToken(token, userDetails.getUsername()) && userDetails.isEnabled()) {
                                     UsernamePasswordAuthenticationToken auth = new UsernamePasswordAuthenticationToken(
                                             userDetails, null, userDetails.getAuthorities());
                                     accessor.setUser(auth);

@@ -32,10 +32,11 @@ export default function Login() {
     e.preventDefault()
     setError('')
     try {
-      await login(role, enrollmentNumber.trim(), password.trim())
+      await login(enrollmentNumber.trim(), password.trim())
       nav('/feed')
     } catch (err) {
-      setError(err?.response?.data?.message || 'Login failed')
+      const msg = err?.response?.data?.message || err?.response?.data?.error || 'Login failed';
+      setError(typeof msg === 'string' ? msg : 'Login failed')
     }
   }
 
@@ -55,34 +56,24 @@ export default function Login() {
           <div>
             <p className={`text-sm uppercase tracking-[0.35em] ${accentTextClasses}`}>Sign in</p>
             <h2 className="mt-3 text-3xl font-semibold">Access your hub</h2>
-            <p className={`mt-2 text-sm ${helperTextClasses}`}>Choose your role, enter your credentials, and continue the conversation.</p>
+            <p className={`mt-2 text-sm ${helperTextClasses}`}>Enter your credentials and continue the conversation.</p>
           </div>
           <form onSubmit={onSubmit} className="flex flex-col gap-5">
             <label className={labelClasses}>
-              Role
-              <select
-                className={fieldClasses}
-                value={role}
-                onChange={(e) => setRole(e.target.value)}
-              >
-                <option className="text-slate-900" value="alumni">Alumni</option>
-                <option className="text-slate-900" value="student">Student</option>
-              </select>
-            </label>
-            <label className={labelClasses}>
-              Enrollment Number
+              Email or Enrollment Number
               <input
                 className={fieldClasses}
                 value={enrollmentNumber}
                 onChange={(e) => setEnrollmentNumber(e.target.value)}
                 required
+                placeholder="AL-20XX-XXX or email@example.com"
               />
             </label>
             <label className={labelClasses}>
               Password
               <div className="relative">
                 <input
-                  className={`${fieldClasses} pr-16`}
+                  className={`${fieldClasses} w-full pr-16`}
                   type={showPassword ? 'text' : 'password'}
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}

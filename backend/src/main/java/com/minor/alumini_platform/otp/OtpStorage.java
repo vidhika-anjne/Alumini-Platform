@@ -45,4 +45,3 @@ public class OtpStorage {
         otpMap.remove(email.trim().toLowerCase());
     }
 }
-

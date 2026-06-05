@@ -19,7 +19,8 @@ public class ProfileDTO {
     private String githubUrl;
     private String linkedinUrl;
     private String avatarUrl;
-    private String userType; // "ALUMNI" or "STUDENT"
+    private String userType; // "ALUMNI", "STUDENT", "ORGANIZATION", "UNIVERSITY"
+    private String websiteUrl;
     
     // Alumni-specific fields
     private String passingYear;
@@ -49,6 +50,14 @@ public class ProfileDTO {
 
     public void setEnrollmentNumber(String enrollmentNumber) {
         this.enrollmentNumber = enrollmentNumber;
+    }
+
+    public String getWebsiteUrl() {
+        return websiteUrl;
+    }
+
+    public void setWebsiteUrl(String websiteUrl) {
+        this.websiteUrl = websiteUrl;
     }
 
     public String getName() {

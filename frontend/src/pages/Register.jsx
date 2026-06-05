@@ -4,16 +4,17 @@ import { useAuth } from '../context/AuthContext'
 import { useTheme } from '../context/ThemeContext'
 import { sendOtp, verifyOtp } from '../api/otp'
 import registerVisual from '../images/aitrbanner.jpg'
+import { FiUser, FiBriefcase, FiBookOpen, FiPlus, FiArrowRight, FiCheckCircle } from 'react-icons/fi'
 
 export default function Register() {
-  const [role, setRole] = useState('alumni')
-  const [enrollmentNumber, setEnrollmentNumber] = useState('')
+  const [step, setStep] = useState(0) // 0: Role Selection, 1: Form
+  const [role, setRole] = useState('ALUMNI')
+  
+  // Common Fields
   const [name, setName] = useState('')
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [showPassword, setShowPassword] = useState(false)
-  const [passingYear, setPassingYear] = useState('')
-  const [department, setDepartment] = useState('')
   const [error, setError] = useState('')
   const [otp, setOtp] = useState('')
   const [otpSent, setOtpSent] = useState(false)
@@ -21,24 +22,47 @@ export default function Register() {
   const [otpMessage, setOtpMessage] = useState('')
   const [sending, setSending] = useState(false)
   const [verifying, setVerifying] = useState(false)
+
+  // Role Specific Fields
+  const [enrollmentNumber, setEnrollmentNumber] = useState('')
+  const [passingYear, setPassingYear] = useState('')
+  const [department, setDepartment] = useState('')
+  const [currentCompany, setCurrentCompany] = useState('') // Alumni only
+  
+  const [industry, setIndustry] = useState('') // Organization only
+  const [website, setWebsite] = useState('') // Organization only
+  
+  const [adminName, setAdminName] = useState('') // University only
+  const [universityCode, setUniversityCode] = useState('') // University only
+
   const { register } = useAuth()
   const { theme } = useTheme()
   const nav = useNavigate()
   const isDark = theme === 'dark'
-  const sectionClasses = `min-h-screen px-4 py-12 transition-colors duration-500 ${isDark ? 'bg-slate-950 text-white' : 'bg-sky-50 text-slate-900'}`
-  const shellClasses = `mx-auto flex w-full max-w-5xl flex-col overflow-hidden rounded-3xl shadow-2xl ring-1 backdrop-blur-xl transition-colors duration-500 ${isDark ? 'bg-slate-900/80 text-white ring-white/10' : 'bg-sky-50/90 text-slate-900 ring-sky-100'}`
-  const labelClasses = `flex flex-col gap-2 text-sm font-medium ${isDark ? 'text-slate-200' : 'text-slate-700'}`
-  const fieldClasses = `rounded-2xl border px-4 py-3 text-base transition focus:outline-none focus:ring-2 ${isDark ? 'border-white/10 bg-white/5 text-white placeholder:text-white/40 focus:border-indigo-400 focus:ring-indigo-400/50' : 'border-slate-200 bg-white text-slate-900 placeholder:text-slate-500 focus:border-indigo-500 focus:ring-indigo-200'}`
-  const overlayClasses = isDark
-    ? 'absolute inset-0 bg-gradient-to-br from-indigo-500/70 via-purple-500/60 to-pink-500/60 mix-blend-multiply'
-    : 'absolute inset-0 bg-gradient-to-br from-indigo-400/40 via-purple-400/40 to-pink-300/40'
-  const asideCardClasses = `absolute bottom-8 left-8 right-8 rounded-2xl p-6 backdrop-blur transition ${isDark ? 'bg-white/10 text-white' : 'bg-sky-50/90 text-slate-900 shadow-2xl ring-1 ring-sky-100'}`
-  const helperTextClasses = isDark ? 'text-white/70' : 'text-slate-600'
-  const accentTextClasses = isDark ? 'text-indigo-300' : 'text-indigo-600'
-  const successTextClasses = isDark ? 'text-emerald-300' : 'text-emerald-600'
-  const errorTextClasses = isDark ? 'text-rose-300' : 'text-rose-500'
-  const visibilityButtonClasses = `absolute inset-y-1 right-2 flex items-center rounded-xl px-3 text-xs font-semibold transition focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 ${isDark ? 'bg-white/10 text-white hover:bg-white/20 focus-visible:outline-white/60' : 'bg-sky-100 text-slate-700 hover:bg-sky-200 focus-visible:outline-sky-300'}`
-  const togglePasswordVisibility = () => setShowPassword((prev) => !prev)
+
+  const roles = [
+    {
+      id: 'ALUMNI',
+      title: 'Alumni',
+      description: 'Join the professional network of graduates.',
+      icon: <FiUser className="text-3xl" />,
+      accent: 'from-emerald-500 to-teal-500'
+    },
+    {
+      id: 'ORGANIZATION',
+      title: 'Organization',
+      description: 'Post jobs and hire top talent from our talent pool.',
+      icon: <FiBriefcase className="text-3xl" />,
+      accent: 'from-blue-500 to-indigo-500'
+    },
+    {
+      id: 'UNIVERSITY',
+      title: 'University',
+      description: 'Manage alumni and students of your institution.',
+      icon: <FiBookOpen className="text-3xl" />,
+      accent: 'from-purple-500 to-pink-500'
+    }
+  ]
 
   const onSubmit = async (e) => {
     e.preventDefault()
@@ -48,16 +72,69 @@ export default function Register() {
       return
     }
     try {
-      const payload = role === 'alumni'
-        ? { enrollmentNumber, name, email, password, passingYear, department, otp: otp.trim() }
-        : { enrollmentNumber, name, email, password, passingYear: Number(passingYear) || 2024, otp: otp.trim() }
-      const res = await register(role, payload)
+      let payload = { name, email, password, role, otp: otp.trim() }
+      
+      if (role === 'ALUMNI') {
+        payload = { ...payload, enrollmentNumber, passingYear, department, currentCompany }
+      } else if (role === 'ORGANIZATION') {
+        payload = { ...payload, industry, website }
+      } else if (role === 'UNIVERSITY') {
+        payload = { ...payload, adminName, universityCode }
+      }
+
+      const res = await register(role.toLowerCase(), payload)
       if (res.success) nav('/login')
       else setError(res.message || 'Registration failed')
     } catch (err) {
       setError(err?.response?.data?.message || 'Registration failed')
     }
   }
+
+  // Styles
+  const sectionClasses = `min-h-screen px-4 py-12 transition-colors duration-500 ${isDark ? 'bg-slate-950 text-white' : 'bg-slate-50 text-slate-900'}`
+  const shellClasses = `mx-auto flex w-full max-w-6xl flex-col overflow-hidden rounded-[2.5rem] shadow-2xl ring-1 backdrop-blur-xl transition-colors duration-500 ${isDark ? 'bg-slate-900/80 text-white ring-white/10' : 'bg-white text-slate-900 ring-slate-100'}`
+  const labelClasses = `flex flex-col gap-2 text-sm font-semibold ${isDark ? 'text-slate-300' : 'text-slate-700'}`
+  const fieldClasses = `rounded-2xl border px-4 py-3.5 text-base transition-all focus:outline-none focus:ring-4 ${isDark ? 'border-white/10 bg-white/5 text-white placeholder:text-white/20 focus:border-emerald-400 focus:ring-emerald-400/10' : 'border-slate-200 bg-slate-50 text-slate-900 placeholder:text-slate-400 focus:border-emerald-500 focus:ring-emerald-500/10'}`
+  const errorTextClasses = isDark ? 'text-rose-400' : 'text-rose-600'
+  const successTextClasses = isDark ? 'text-emerald-400' : 'text-emerald-600'
+  const accentBtnClasses = `rounded-2xl px-6 py-4 text-sm font-bold text-white transition transform hover:scale-[1.02] active:scale-95 shadow-lg`
+
+  const RoleSelection = () => (
+    <div className="flex flex-col gap-12 py-12">
+      <div className="text-center">
+        <h2 className="text-4xl font-black tracking-tight">Select Account Type</h2>
+        <p className={`mt-4 text-lg ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>Tell us who you are so we can tailor your experience.</p>
+      </div>
+
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-6 px-4">
+        {roles.map((r) => (
+          <button
+            key={r.id}
+            onClick={() => { setRole(r.id); setStep(1); }}
+            className={`group relative flex flex-col items-start p-8 rounded-[2rem] border-2 transition-all duration-300 text-left hover:shadow-2xl overflow-hidden ${
+              role === r.id 
+                ? 'border-emerald-500 bg-emerald-500/5' 
+                : isDark ? 'border-slate-800 bg-slate-800/50 hover:border-slate-700' : 'border-slate-100 bg-white hover:border-emerald-200'
+            }`}
+          >
+            <div className={`p-4 rounded-2xl bg-gradient-to-br ${r.accent} text-white mb-6 group-hover:scale-110 transition-transform`}>
+              {r.icon}
+            </div>
+            <h3 className="text-2xl font-bold mb-2">{r.title}</h3>
+            <p className={`text-sm leading-relaxed ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>{r.description}</p>
+            <div className="mt-8 flex items-center gap-2 text-sm font-bold text-emerald-500 opacity-0 group-hover:opacity-100 transition-opacity">
+              Select Role <FiArrowRight />
+            </div>
+            {role === r.id && (
+              <div className="absolute top-4 right-4 text-emerald-500">
+                <FiCheckCircle className="text-2xl" />
+              </div>
+            )}
+          </button>
+        ))}
+      </div>
+    </div>
+  )
 
   const onSendOtp = async () => {
     setOtpMessage('')
@@ -71,9 +148,10 @@ export default function Register() {
       setSending(true)
       const res = await sendOtp(email)
       setOtpSent(true)
-      setOtpMessage(res.message || 'OTP sent. Check your email.')
+      setOtpMessage(res?.message || 'OTP sent. Check your email.')
     } catch (err) {
-      setError(err?.response?.data?.message || 'Failed to send OTP')
+      const msg = err?.response?.data?.message || err?.response?.data?.error || 'Failed to send OTP';
+      setError(typeof msg === 'string' ? msg : 'Failed to send OTP')
     } finally {
       setSending(false)
     }
@@ -94,11 +172,13 @@ export default function Register() {
         setOtpMessage('Email verified successfully!')
       } else {
         setOtpVerified(false)
-        setError(res.message || 'Invalid OTP')
+        const msg = res?.message || 'Invalid OTP';
+        setError(typeof msg === 'string' ? msg : 'Invalid OTP')
       }
     } catch (err) {
       setOtpVerified(false)
-      setError(err?.response?.data?.message || 'Failed to verify OTP')
+      const msg = err?.response?.data?.message || err?.response?.data?.error || 'Failed to verify OTP';
+      setError(typeof msg === 'string' ? msg : 'Failed to verify OTP')
     } finally {
       setVerifying(false)
     }
@@ -106,150 +186,161 @@ export default function Register() {
 
   return (
     <section className={sectionClasses}>
-      <div className={`${shellClasses} lg:flex-row`}>
-        <aside className="relative hidden w-full lg:block lg:w-1/2">
-          <img src={registerVisual} alt="Community of alumni connecting" className="h-full w-full object-cover" />
-          <div className={overlayClasses} />
-          <div className={asideCardClasses}>
-            <p className="text-lg font-semibold">“Stay rooted, keep growing.”</p>
-            <p className={`mt-2 text-sm ${helperTextClasses}`}>Unlock mentorships, events, and stories from the global alumni family.</p>
-          </div>
-        </aside>
-        <div className="flex w-full flex-col gap-8 px-6 py-10 sm:px-10 lg:w-1/2">
-          <div>
-            <p className={`text-sm uppercase tracking-[0.25em] ${accentTextClasses}`}>Join the circle</p>
-            <h2 className="mt-3 text-3xl font-semibold">Create your account</h2>
-            <p className={`mt-2 text-sm ${helperTextClasses}`}>Verify your email, choose your role, and start sharing opportunities.</p>
-          </div>
-          <form onSubmit={onSubmit} className="flex flex-col gap-5">
-            <label className={labelClasses}>
-              Role
-              <select
-                className={fieldClasses}
-                value={role}
-                onChange={(e) => setRole(e.target.value)}
-              >
-                <option className="text-slate-900" value="alumni">Alumni</option>
-                <option className="text-slate-900" value="student">Student</option>
-              </select>
-            </label>
-            <label className={labelClasses}>
-              Enrollment Number
-              <input
-                className={fieldClasses}
-                value={enrollmentNumber}
-                onChange={(e) => setEnrollmentNumber(e.target.value)}
-                required
-              />
-            </label>
-            <label className={labelClasses}>
-              Name
-              <input
-                className={fieldClasses}
-                value={name}
-                onChange={(e) => setName(e.target.value)}
-                required
-              />
-            </label>
-            <label className={labelClasses}>
-              Email
-              <div className="flex flex-col gap-3 sm:flex-row">
-                <input
-                  className={`flex-1 ${fieldClasses}`}
-                  type="email"
-                  value={email}
-                  onChange={(e) => setEmail(e.target.value)}
-                  required
-                />
-                <button
-                  type="button"
-                  className={`rounded-2xl px-4 py-3 text-sm font-semibold text-white transition focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 disabled:cursor-not-allowed disabled:opacity-60 ${isDark ? 'bg-indigo-500 hover:bg-indigo-400 focus-visible:outline-indigo-400' : 'bg-indigo-600 hover:bg-indigo-500 focus-visible:outline-indigo-500'}`}
-                  onClick={onSendOtp}
-                  disabled={sending}
-                >
-                  {sending ? 'Sending…' : (otpSent ? 'Resend OTP' : 'Send OTP')}
-                </button>
-              </div>
-            </label>
-            {otpSent && (
-              <label className={labelClasses}>
-                Enter OTP
-                <div className="flex flex-col gap-3 sm:flex-row">
-                  <input
-                    className={`flex-1 ${fieldClasses}`}
-                    type="text"
-                    inputMode="numeric"
-                    pattern="[0-9]{6}"
-                    maxLength={6}
-                    value={otp}
-                    onChange={(e) => setOtp(e.target.value)}
-                    placeholder="6-digit OTP"
-                  />
+      <div className={shellClasses}>
+        {step === 0 ? <RoleSelection /> : (
+          <div className="flex w-full flex-col lg:flex-row">
+            {/* Form Sidebar */}
+            <aside className={`w-full lg:w-[40%] p-10 lg:p-16 flex flex-col justify-between relative overflow-hidden ${isDark ? 'bg-slate-800/50' : 'bg-emerald-50'}`}>
+               <div className="relative z-10">
+                 <button onClick={() => setStep(0)} className="mb-8 text-sm font-bold text-emerald-600 flex items-center gap-2 hover:translate-x-[-4px] transition-transform">
+                   ← Change Role
+                 </button>
+                 <div className="p-4 w-fit rounded-2xl bg-emerald-600 text-white mb-6">
+                   {roles.find(r => r.id === role)?.icon}
+                 </div>
+                 <h2 className="text-4xl font-black mb-4 tracking-tight">{role.charAt(0) + role.slice(1).toLowerCase()} Signup</h2>
+                 <p className={isDark ? 'text-slate-400 leading-relaxed' : 'text-slate-600 leading-relaxed'}>
+                   Fill in your professional details to join the platform as a {role.toLowerCase()}.
+                 </p>
+               </div>
+               
+               <div className="mt-12 space-y-4 relative z-10">
+                  <div className="flex items-center gap-3 text-sm font-medium">
+                    <FiCheckCircle className="text-emerald-500" /> Professional Networking
+                  </div>
+                  <div className="flex items-center gap-3 text-sm font-medium">
+                    <FiCheckCircle className="text-emerald-500" /> Exclusive Opportunities
+                  </div>
+               </div>
+
+               <div className="absolute -bottom-20 -left-20 w-80 h-80 bg-emerald-500/10 rounded-full blur-3xl" />
+            </aside>
+
+            {/* Actual Form */}
+            <div className="flex-1 p-10 lg:p-16">
+              <form onSubmit={onSubmit} className="flex flex-col gap-6 max-w-xl">
+                {error && (
+                  <div className={`p-4 rounded-xl border ${isDark ? 'bg-rose-500/10 border-rose-500/20' : 'bg-rose-50 border-rose-100'} ${errorTextClasses} text-sm font-bold`}>
+                    {error}
+                  </div>
+                )}
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
+                  <label className={labelClasses}>
+                    Full Name
+                    <input className={fieldClasses} value={name} onChange={(e) => setName(e.target.value)} required placeholder="e.g. John Doe" />
+                  </label>
+                  <label className={labelClasses}>
+                    Email Address
+                    <input className={fieldClasses} type="email" value={email} onChange={(e) => setEmail(e.target.value)} required placeholder="john@example.com" />
+                  </label>
+                </div>
+
+                <div className="flex flex-col gap-4">
                   <button
                     type="button"
-                    className={`rounded-2xl px-4 py-3 text-sm font-semibold text-white transition focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 disabled:cursor-not-allowed disabled:opacity-60 ${isDark ? 'bg-emerald-500 hover:bg-emerald-400 focus-visible:outline-emerald-400' : 'bg-emerald-500 hover:bg-emerald-400 focus-visible:outline-emerald-500/70'}`}
-                    onClick={onVerifyOtp}
-                    disabled={verifying}
+                    className={`rounded-xl px-4 py-3 text-xs font-black uppercase tracking-widest text-white transition disabled:opacity-50 ${isDark ? 'bg-indigo-600' : 'bg-indigo-600 shadow-md shadow-indigo-200'}`}
+                    onClick={onSendOtp}
+                    disabled={sending || otpVerified}
                   >
-                    {verifying ? 'Verifying…' : 'Verify OTP'}
+                    {sending ? 'Sending...' : (otpSent ? 'Resend Verification Code' : 'Verify Email Address')}
                   </button>
+
+                  {otpSent && !otpVerified && (
+                    <div className="flex gap-2">
+                       <input
+                        className={`flex-1 ${fieldClasses}`}
+                        type="text"
+                        maxLength={6}
+                        value={otp}
+                        onChange={(e) => setOtp(e.target.value)}
+                        placeholder="6-digit code"
+                      />
+                      <button
+                        type="button"
+                        className="rounded-xl bg-emerald-600 px-6 font-bold text-white"
+                        onClick={onVerifyOtp}
+                        disabled={verifying}
+                      >
+                        {verifying ? '...' : 'Verify'}
+                      </button>
+                    </div>
+                  )}
+                  {otpMessage && <p className={`text-xs font-bold ${successTextClasses}`}>{otpMessage}</p>}
                 </div>
-              </label>
-            )}
-            {otpMessage && (
-              <p className={`text-sm font-medium ${successTextClasses}`}>{otpMessage}</p>
-            )}
-            <label className={labelClasses}>
-              Password
-              <div className="relative">
-                <input
-                  className={`${fieldClasses} pr-16`}
-                  type={showPassword ? 'text' : 'password'}
-                  value={password}
-                  onChange={(e) => setPassword(e.target.value)}
-                  required
-                />
-                <button
-                  type="button"
-                  className={visibilityButtonClasses}
-                  onClick={togglePasswordVisibility}
-                  aria-pressed={showPassword}
-                >
-                  {showPassword ? 'Hide' : 'Show'}
+
+                <label className={labelClasses}>
+                  Password
+                  <div className="relative">
+                    <input
+                      className={`w-full ${fieldClasses}`}
+                      type={showPassword ? 'text' : 'password'}
+                      value={password}
+                      onChange={(e) => setPassword(e.target.value)}
+                      required
+                      placeholder="Min 8 characters"
+                    />
+                    <button type="button" onClick={() => setShowPassword(!showPassword)} className="absolute right-4 top-1/2 -translate-y-1/2 text-slate-400">
+                      {showPassword ? 'Hide' : 'Show'}
+                    </button>
+                  </div>
+                </label>
+
+                {/* Role Specific Fields */}
+                {role === 'ALUMNI' && (
+                  <>
+                    <div className="grid grid-cols-2 gap-6">
+                      <label className={labelClasses}>
+                        Enrollment #
+                        <input className={fieldClasses} value={enrollmentNumber} onChange={(e) => setEnrollmentNumber(e.target.value)} required placeholder="AL-20XX-XXX" />
+                      </label>
+                      <label className={labelClasses}>
+                        Graduation Year
+                        <input className={fieldClasses} value={passingYear} onChange={(e) => setPassingYear(e.target.value)} required placeholder="2020" />
+                      </label>
+                    </div>
+                    <label className={labelClasses}>
+                      Current Company
+                      <input className={fieldClasses} value={currentCompany} onChange={(e) => setCurrentCompany(e.target.value)} placeholder="Google, Microsoft, etc." />
+                    </label>
+                  </>
+                )}
+
+                {role === 'ORGANIZATION' && (
+                  <>
+                    <label className={labelClasses}>
+                      Industry
+                      <input className={fieldClasses} value={industry} onChange={(e) => setIndustry(e.target.value)} required placeholder="e.g. Software, Healthcare" />
+                    </label>
+                    <label className={labelClasses}>
+                      Official Website
+                      <input className={fieldClasses} value={website} onChange={(e) => setWebsite(e.target.value)} placeholder="https://organization.com" />
+                    </label>
+                  </>
+                )}
+
+                {role === 'UNIVERSITY' && (
+                  <>
+                    <label className={labelClasses}>
+                      University Code
+                      <input className={fieldClasses} value={universityCode} onChange={(e) => setUniversityCode(e.target.value)} required placeholder="UNI-XXX" />
+                    </label>
+                    <label className={labelClasses}>
+                      Admin Official Name
+                      <input className={fieldClasses} value={adminName} onChange={(e) => setAdminName(e.target.value)} required placeholder="Prof. James Wilson" />
+                    </label>
+                  </>
+                )}
+
+                <button type="submit" disabled={!otpVerified} className={`${accentBtnClasses} bg-emerald-600 mt-4 disabled:grayscale disabled:opacity-50`}>
+                  Complete Registration
                 </button>
-              </div>
-            </label>
-            <label className={labelClasses}>
-              Passing Year
-              <input
-                className={fieldClasses}
-                value={passingYear}
-                onChange={(e) => setPassingYear(e.target.value)}
-                required
-              />
-            </label>
-            {role === 'alumni' && (
-              <label className={labelClasses}>
-                Department
-                <input
-                  className={fieldClasses}
-                  value={department}
-                  onChange={(e) => setDepartment(e.target.value)}
-                />
-              </label>
-            )}
-            {error && (
-              <p className={`text-sm font-medium ${errorTextClasses}`}>{error}</p>
-            )}
-            <button
-              className="rounded-2xl bg-gradient-to-r from-indigo-500 via-purple-500 to-pink-500 px-6 py-3 text-base font-semibold text-white transition hover:from-indigo-400 hover:via-purple-400 hover:to-pink-400 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-400"
-              type="submit"
-            >
-              Register
-            </button>
-          </form>
-        </div>
+              </form>
+            </div>
+          </div>
+        )}
       </div>
     </section>
   )
 }
+

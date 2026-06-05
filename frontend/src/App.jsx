@@ -9,6 +9,9 @@ import Chat from './pages/Chat';
 import Mentors from './pages/Mentors';
 import Notifications from './pages/Notifications';
 import AISearch from './pages/AISearch';
+import Calendar from './pages/Calendar';
+import Dashboard from './pages/Dashboard';
+import Stories from './pages/Stories';
 import Navbar from './components/Navbar';
 import VerticalNavbar from './components/VerticalNavbar';
 import ProtectedRoute from './components/ProtectedRoute';
@@ -35,6 +38,30 @@ export default function App() {
               <Route path="/login" element={<Login />} />
               <Route path="/register" element={<Register />} />
               <Route path="/feed" element={<Feed />} />
+              <Route
+                path="/dashboard"
+                element={
+                  <ProtectedRoute>
+                    <Dashboard />
+                  </ProtectedRoute>
+                }
+              />
+              <Route
+                path="/calendar"
+                element={
+                  <ProtectedRoute>
+                    <Calendar />
+                  </ProtectedRoute>
+                }
+              />
+              <Route
+                path="/stories"
+                element={
+                  <ProtectedRoute>
+                    <Stories />
+                  </ProtectedRoute>
+                }
+              />
               <Route
                 path="/mentors"
                 element={
@@ -72,6 +99,14 @@ export default function App() {
                 element={
                   <ProtectedRoute>
                     <Chat />
+                  </ProtectedRoute>
+                }
+              />
+              <Route
+                path="/calendar"
+                element={
+                  <ProtectedRoute>
+                    <Calendar />
                   </ProtectedRoute>
                 }
               />

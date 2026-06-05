@@ -62,7 +62,8 @@ export default function AlumniStatusBanner() {
         setStatus({ ...status, alumniDecisionStatus: 'CONFIRMED_ALUMNI', shouldPromptForAlumni: false })
       }
     } catch (e) {
-      setError(e?.response?.data?.message || 'Conversion failed')
+      const msg = e?.response?.data?.message || 'Conversion failed';
+      setError(typeof msg === 'string' ? msg : 'Conversion failed')
     } finally {
       setConverting(false)
     }

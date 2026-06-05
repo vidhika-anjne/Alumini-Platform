@@ -179,15 +179,15 @@ export default function Notifications() {
                     <div className="flex flex-col gap-4 md:flex-row md:items-center">
                       <div className={`relative h-16 w-16 shrink-0 overflow-hidden rounded-2xl border bg-gradient-to-br p-[2px] shadow-lg ${themeStyles.avatarFrame}`}>
                         <div className={`h-full w-full rounded-xl ${isDark ? 'bg-slate-950' : 'bg-white'}`}>
-                          {request.requesterData?.avatarUrl ? (
+                          {request.requesterAvatarUrl ? (
                             <img
-                              src={request.requesterData.avatarUrl}
+                              src={request.requesterAvatarUrl}
                               alt="Avatar"
                               className="h-full w-full rounded-xl object-cover"
                             />
                           ) : (
                             <div className={`flex h-full w-full items-center justify-center text-2xl font-semibold ${themeStyles.avatarLetter}`}>
-                              {(request.requesterData?.name || request.requesterId || 'U')
+                              {(request.requesterName || request.requesterId || 'U')
                                 .toString()
                                 .trim()
                                 .charAt(0)
@@ -201,7 +201,7 @@ export default function Notifications() {
                         <div>
                           <div className="flex flex-col gap-1 sm:flex-row sm:items-center sm:gap-3">
                             <h3 className="text-xl font-semibold">
-                              {request.requesterData?.name || `User ${request.requesterId}`}
+                              {request.requesterName || `User ${request.requesterId}`}
                             </h3>
                             <span className={`text-sm ${themeStyles.subLabel}`}>
                               {request.createdAt ? new Date(request.createdAt).toLocaleDateString() : 'Recently'}

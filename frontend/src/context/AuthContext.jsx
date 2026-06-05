@@ -26,17 +26,17 @@ export function AuthProvider({ children }) {
     else localStorage.removeItem('user')
   }, [user])
 
-  const login = async (role, enrollmentNumber, password) => {
-    console.log('Login attempt:', { role, enrollmentNumber })
-    const url = role === 'alumni' ? '/api/v1/alumni/login' : '/api/v1/students/login'
+  const login = async (identifier, password) => {
+    console.log('Login attempt:', { identifier })
+    const url = '/api/v1/auth/login'
     
     try {
-      const { data } = await api.post(url, { enrollmentNumber, password })
+      const { data } = await api.post(url, { identifier, password })
       console.log('Login response:', data)
       
       const tok = data.token
-      const utype = data.userType || role
-      const obj = role === 'alumni' ? data.alumni : data.student
+      const utype = data.role // This will be ALUMNI, ORGANIZATION, or UNIVERSITY
+      const obj = data.user
       
       console.log('Setting auth state:', { token: tok ? 'present' : 'missing', userType: utype, user: obj })
       
@@ -48,9 +48,6 @@ export function AuthProvider({ children }) {
       setUserType(utype)
       setUser(obj)
       
-      // Verify localStorage
-      console.log('Token stored in localStorage:', localStorage.getItem('token') ? 'yes' : 'no')
-      
       return { token: tok, userType: utype, user: obj }
     } catch (error) {
       console.error('Login failed:', error)
@@ -59,7 +56,12 @@ export function AuthProvider({ children }) {
   }
 
   const register = async (role, payload) => {
-    const url = role === 'alumni' ? '/api/v1/alumni/register' : '/api/v1/students/register'
+    let url = ''
+    if (role === 'alumni') url = '/api/v1/alumni/register'
+    else if (role === 'student') url = '/api/v1/students/register'
+    else if (role === 'organization') url = '/api/v1/auth/register/organization'
+    else if (role === 'university') url = '/api/v1/auth/register/university'
+    
     const { data } = await api.post(url, payload)
     return data
   }
@@ -74,9 +76,13 @@ export function AuthProvider({ children }) {
     if (!user?.enrollmentNumber || !userType) {
       throw new Error('No user logged in')
     }
-    const url = userType === 'alumni'
-      ? `/api/v1/alumni/${user.enrollmentNumber}`
-      : `/api/v1/students/${user.enrollmentNumber}`
+    const ut = userType.toUpperCase()
+    let url = ''
+    if (ut === 'ALUMNI') url = `/api/v1/alumni/${user.enrollmentNumber}`
+    else if (ut === 'STUDENT') url = `/api/v1/students/${user.enrollmentNumber}`
+    else if (ut === 'ORGANIZATION') url = `/api/v1/organizations/${user.id}`
+    else if (ut === 'UNIVERSITY') url = `/api/v1/universities/${user.id}`
+    
     await api.delete(url)
     logout()
   }

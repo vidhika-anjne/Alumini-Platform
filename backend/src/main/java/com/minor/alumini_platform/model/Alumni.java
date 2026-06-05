@@ -1,14 +1,24 @@
 package com.minor.alumini_platform.model;
 
+import java.time.LocalDateTime;
 import java.util.List;
 
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
+import com.minor.alumini_platform.enums.AccountStatus;
 import com.minor.alumini_platform.enums.EmploymentStatus;
+import com.minor.alumini_platform.enums.UserRole;
+import org.hibernate.annotations.CreationTimestamp;
+import org.hibernate.annotations.UpdateTimestamp;
 
 import javax.persistence.*;
 
 @Entity
-@Table(name = "alumni")
+@Table(name = "alumni", indexes = {
+    @Index(name = "idx_alumni_email", columnList = "email"),
+    @Index(name = "idx_alumni_department", columnList = "department"),
+    @Index(name = "idx_alumni_status", columnList = "account_status"),
+    @Index(name = "idx_alumni_created_at", columnList = "created_at")
+})
 @JsonIgnoreProperties({"hibernateLazyInitializer", "handler"})
 public class Alumni {
 
@@ -36,8 +46,32 @@ public class Alumni {
     private String linkedinUrl;
     private String avatarUrl;
 
+    @Column(nullable = false)
+    private Integer xp = 0;
+
+    @Column(nullable = false)
+    private Integer streak = 0;
+
+    @Column(nullable = false)
+    private Integer problemsSolved = 0;
+
     @Enumerated(EnumType.STRING)
     private EmploymentStatus employmentStatus;
+
+    @Enumerated(EnumType.STRING)
+    @Column(name = "account_status", nullable = false)
+    private AccountStatus accountStatus = AccountStatus.ACTIVE;
+
+    @Enumerated(EnumType.STRING)
+    private UserRole role = UserRole.ALUMNI;
+
+    @CreationTimestamp
+    @Column(name = "created_at", updatable = false)
+    private LocalDateTime createdAt;
+
+    @UpdateTimestamp
+    @Column(name = "updated_at")
+    private LocalDateTime updatedAt;
 
     @OneToMany(mappedBy = "alumni", cascade = CascadeType.ALL, orphanRemoval = true, fetch = FetchType.EAGER)
     @JsonIgnoreProperties("alumni")
@@ -65,6 +99,14 @@ public class Alumni {
 
     public String getEnrollmentNumber() {
         return enrollmentNumber;
+    }
+
+    public UserRole getRole() {
+        return role;
+    }
+
+    public void setRole(UserRole role) {
+        this.role = role;
     }
 
     public void setEnrollmentNumber(String enrollmentNumber) {
@@ -167,6 +209,30 @@ public class Alumni {
         this.avatarUrl = avatarUrl;
     }
 
+    public Integer getXp() {
+        return xp;
+    }
+
+    public void setXp(Integer xp) {
+        this.xp = xp;
+    }
+
+    public Integer getProblemsSolved() {
+        return problemsSolved;
+    }
+
+    public void setProblemsSolved(Integer problemsSolved) {
+        this.problemsSolved = problemsSolved;
+    }
+
+    public Integer getStreak() {
+        return streak;
+    }
+
+    public void setStreak(Integer streak) {
+        this.streak = streak;
+    }
+
     public String getOtp() {
         return otp;
     }
@@ -181,6 +247,22 @@ public class Alumni {
 
     public void setEmbeddingVector(String embeddingVector) {
         this.embeddingVector = embeddingVector;
+    }
+
+    public AccountStatus getAccountStatus() {
+        return accountStatus;
+    }
+
+    public void setAccountStatus(AccountStatus accountStatus) {
+        this.accountStatus = accountStatus;
+    }
+
+    public LocalDateTime getCreatedAt() {
+        return createdAt;
+    }
+
+    public LocalDateTime getUpdatedAt() {
+        return updatedAt;
     }
 
 }

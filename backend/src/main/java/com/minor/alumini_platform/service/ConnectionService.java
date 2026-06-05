@@ -1,6 +1,7 @@
 package com.minor.alumini_platform.service;
 
 import com.minor.alumini_platform.dto.ConnectedUserDTO;
+import com.minor.alumini_platform.dto.PendingConnectionDTO;
 import com.minor.alumini_platform.enums.ConnectionStatus;
 import com.minor.alumini_platform.model.Connection;
 import com.minor.alumini_platform.repository.AlumniRepository;
@@ -113,8 +114,14 @@ public class ConnectionService {
                 .orElse(false);
     }
 
-    public List<Connection> getPendingRequests(String userId) {
-        return connectionRepository.findByReceiverIdAndStatus(userId, ConnectionStatus.PENDING);
+    public List<PendingConnectionDTO> getPendingRequests(String userId) {
+        List<Connection> pending = connectionRepository.findByReceiverIdAndStatus(userId, ConnectionStatus.PENDING);
+        return pending.stream().map(c -> {
+            String requesterId = c.getRequesterId();
+            return searchProfileRepository.findByEnrollmentNumber(requesterId)
+                    .map(p -> new PendingConnectionDTO(c.getId(), requesterId, p.getName(), p.getAvatarUrl(), c.getStatus(), c.getCreatedAt()))
+                    .orElse(new PendingConnectionDTO(c.getId(), requesterId, "Unknown User", null, c.getStatus(), c.getCreatedAt()));
+        }).collect(Collectors.toList());
     }
 
     @Cacheable(value = "userConnections", key = "#userId")

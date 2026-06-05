@@ -1,5 +1,7 @@
 package com.minor.alumini_platform.controller;
-import com.minor.alumini_platform.dto.ConnectedUserDTO;import com.minor.alumini_platform.model.Connection;
+import com.minor.alumini_platform.dto.ConnectedUserDTO;
+import com.minor.alumini_platform.dto.PendingConnectionDTO;
+import com.minor.alumini_platform.model.Connection;
 import com.minor.alumini_platform.service.ConnectionService;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
@@ -11,7 +13,6 @@ import java.util.Map;
 
 @RestController
 @RequestMapping("/api/v1/connections")
-@CrossOrigin(origins = {"http://localhost:3000", "http://127.0.0.1:3000"})
 public class ConnectionController {
 
     private final ConnectionService connectionService;
@@ -67,7 +68,7 @@ public class ConnectionController {
     }
 
     @GetMapping("/pending")
-    public ResponseEntity<List<Connection>> getPendingRequests(Principal principal) {
+    public ResponseEntity<List<PendingConnectionDTO>> getPendingRequests(Principal principal) {
         return ResponseEntity.ok(connectionService.getPendingRequests(principal.getName()));
     }
 

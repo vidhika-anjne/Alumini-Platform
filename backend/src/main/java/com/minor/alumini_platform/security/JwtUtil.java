@@ -1,5 +1,6 @@
 package com.minor.alumini_platform.security;
 
+import com.minor.alumini_platform.enums.Role;
 import io.jsonwebtoken.Claims;
 import io.jsonwebtoken.Jwts;
 import io.jsonwebtoken.SignatureAlgorithm;
@@ -36,9 +37,10 @@ public class JwtUtil {
         return extractExpiration(token).before(new Date());
     }
 
-    public String generateToken(String username, String role) {
+    public String generateToken(String username, Role role) {
         Map<String, Object> claims = new HashMap<>();
-        claims.put("role", role);
+        claims.put("role", role.name());
+        claims.put("roles", new String[]{role.name()});
         return createToken(claims, username);
     }
 

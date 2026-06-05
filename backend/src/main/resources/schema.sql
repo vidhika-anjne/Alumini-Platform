@@ -34,6 +34,9 @@ CREATE TABLE alumni (
     linkedin_url VARCHAR(255) COMMENT 'LinkedIn profile URL',
     avatar_url VARCHAR(255) COMMENT 'Profile picture URL (Cloudinary)',
     employment_status VARCHAR(50) COMMENT 'Employment status: EMPLOYED, SELF_EMPLOYED, SEEKING_OPPORTUNITIES, RETIRED',
+    xp INT NOT NULL DEFAULT 0 COMMENT 'Experience points',
+    streak INT NOT NULL DEFAULT 0 COMMENT 'Consecutive days active streak',
+    problems_solved INT NOT NULL DEFAULT 0 COMMENT 'Total problems solved count',
     embedding_vector LONGTEXT COMMENT 'Pre-computed embedding vector for semantic search (JSON format)',
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
@@ -60,6 +63,9 @@ CREATE TABLE students (
     linkedin_url VARCHAR(255) COMMENT 'LinkedIn profile URL',
     avatar_url VARCHAR(255) COMMENT 'Profile picture URL (Cloudinary)',
     department VARCHAR(100) COMMENT 'Department/Faculty',
+    xp INT NOT NULL DEFAULT 0 COMMENT 'Experience points',
+    streak INT NOT NULL DEFAULT 0 COMMENT 'Consecutive days active streak',
+    problems_solved INT NOT NULL DEFAULT 0 COMMENT 'Total problems solved count',
     expected_end_date DATE NOT NULL COMMENT 'Expected graduation date',
     alumni_decision_status VARCHAR(50) NOT NULL DEFAULT 'PENDING' COMMENT 'Alumni conversion status: PENDING, REMINDED, CONFIRMED_ALUMNI',
     next_prompt_date DATE COMMENT 'Date when next alumni prompt should be shown',
@@ -73,6 +79,30 @@ CREATE TABLE students (
     INDEX idx_expected_end_date (expected_end_date),
     INDEX idx_department (department)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='Student profiles';
+
+-- ==========================================
+-- MEETINGS TABLE
+-- ==========================================
+-- Stores scheduled meetings between mentors (alumni) and mentees (students/alumni)
+CREATE TABLE meetings (
+    id BIGINT PRIMARY KEY AUTO_INCREMENT,
+    title VARCHAR(255) NOT NULL,
+    description TEXT,
+    location VARCHAR(255) COMMENT 'Link to Zoom/Meet or physical location',
+    meeting_date DATE NOT NULL,
+    start_time TIME NOT NULL,
+    end_time TIME NOT NULL,
+    mentor_enrollment VARCHAR(50) NOT NULL COMMENT 'Enrollment number of the mentor',
+    mentee_enrollment VARCHAR(50) NOT NULL COMMENT 'Enrollment number of the mentee',
+    status VARCHAR(50) NOT NULL DEFAULT 'SCHEDULED' COMMENT 'Status: SCHEDULED, COMPLETED, CANCELLED',
+    meeting_link VARCHAR(255),
+    is_live BOOLEAN DEFAULT FALSE,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    INDEX idx_mentor_enrollment (mentor_enrollment),
+    INDEX idx_mentee_enrollment (mentee_enrollment),
+    INDEX idx_meeting_date (meeting_date)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='Scheduled meetings';
 
 -- ==========================================
 -- EXPERIENCE TABLE

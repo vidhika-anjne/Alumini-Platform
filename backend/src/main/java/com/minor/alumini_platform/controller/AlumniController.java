@@ -1,6 +1,7 @@
 package com.minor.alumini_platform.controller;
 
 import com.minor.alumini_platform.model.Alumni;
+import com.minor.alumini_platform.enums.Role;
 import com.minor.alumini_platform.service.AlumniService;
 import com.minor.alumini_platform.service.CloudinaryService;
 import com.minor.alumini_platform.security.JwtUtil;
@@ -15,7 +16,6 @@ import java.util.Map;
 
 @RestController
 @RequestMapping("/api/v1/alumni")
-@CrossOrigin(origins = {"http://localhost:3000", "http://127.0.0.1:3000"})
 public class AlumniController {
 
     private final AlumniService alumniService;
@@ -108,7 +108,7 @@ public class AlumniController {
             
             Alumni alumni = alumniService.loginAlumni(enrollmentNumber, password);
             if (alumni != null) {
-                String token = jwtUtil.generateToken(alumni.getEnrollmentNumber(), "ALUMNI");
+                String token = jwtUtil.generateToken(alumni.getEnrollmentNumber(), Role.ROLE_ALUMNI);
                 response.put("success", true);
                 response.put("message", "Login successful! Welcome " + alumni.getName());
                 response.put("token", token);
@@ -193,5 +193,19 @@ public class AlumniController {
         }
     }
 
-    
+    @PostMapping("/{enrollmentNumber}/solve-problem")
+    public ResponseEntity<Map<String, Object>> solveProblem(@PathVariable String enrollmentNumber) {
+        Map<String, Object> response = new HashMap<>();
+        try {
+            Alumni updated = alumniService.addXp(enrollmentNumber, 50); // Give 50 XP for solving a problem
+            response.put("success", true);
+            response.put("message", "Problem solved! +50 XP gained.");
+            response.put("alumni", updated);
+            return ResponseEntity.ok(response);
+        } catch (Exception e) {
+            response.put("success", false);
+            response.put("message", "Failed to reward XP: " + e.getMessage());
+            return ResponseEntity.badRequest().body(response);
+        }
+    }
 }

@@ -2,6 +2,7 @@ package com.minor.alumini_platform.controller;
 
 import com.minor.alumini_platform.dto.StudentStatusCheckResult;
 import com.minor.alumini_platform.enums.AlumniDecisionStatus;
+import com.minor.alumini_platform.enums.Role;
 import com.minor.alumini_platform.model.Alumni;
 import com.minor.alumini_platform.model.Student;
 import com.minor.alumini_platform.service.StudentService;
@@ -20,7 +21,6 @@ import java.util.Map;
 
 @RestController
 @RequestMapping({"/api/v1/students", "/api/v1/student"})
-@CrossOrigin(origins = {"http://localhost:3000", "http://127.0.0.1:3000"})
 public class StudentController {
 
     private final StudentService studentService;
@@ -115,7 +115,7 @@ public class StudentController {
             
             Student student = studentService.loginStudent(enrollmentNumber, password);
             if (student != null) {
-                String token = jwtUtil.generateToken(student.getEnrollmentNumber(), "STUDENT");
+                String token = jwtUtil.generateToken(student.getEnrollmentNumber(), Role.ROLE_STUDENT);
                 response.put("success", true);
                 response.put("message", "Login successful! Welcome " + student.getName());
                 response.put("token", token);
@@ -281,6 +281,22 @@ public class StudentController {
         }
     }
 
+    @PostMapping("/{enrollmentNumber}/solve-problem")
+    public ResponseEntity<Map<String, Object>> solveProblem(@PathVariable String enrollmentNumber) {
+        Map<String, Object> response = new HashMap<>();
+        try {
+            Student updated = studentService.addXp(enrollmentNumber, 50); // Give 50 XP for solving a problem
+            response.put("success", true);
+            response.put("message", "Problem solved! +50 XP gained.");
+            response.put("student", updated);
+            return ResponseEntity.ok(response);
+        } catch (Exception e) {
+            response.put("success", false);
+            response.put("message", "Failed to reward XP: " + e.getMessage());
+            return ResponseEntity.badRequest().body(response);
+        }
+    }
+
     // POST /api/v1/student/confirm-alumni
     @PostMapping("/confirm-alumni")
     public ResponseEntity<Map<String, Object>> confirmAlumni(Principal principal, @RequestBody(required = false) Map<String, String> body) {
@@ -311,7 +327,7 @@ public class StudentController {
             }
 
             Alumni alumni = studentService.convertToAlumni(student, effectiveDate);
-            String token = jwtUtil.generateToken(alumni.getEnrollmentNumber(), "ALUMNI");
+            String token = jwtUtil.generateToken(alumni.getEnrollmentNumber(), Role.ROLE_ALUMNI);
 
             response.put("success", true);
             response.put("message", "You are now registered as alumni.");

@@ -2,47 +2,90 @@ package com.minor.alumini_platform.service;
 
 import com.minor.alumini_platform.dto.ProfileDTO;
 import com.minor.alumini_platform.model.Alumni;
+import com.minor.alumini_platform.model.Organization;
+import com.minor.alumini_platform.model.University;
 import com.minor.alumini_platform.model.Student;
 import com.minor.alumini_platform.repository.AlumniRepository;
+import com.minor.alumini_platform.repository.OrganizationRepository;
+import com.minor.alumini_platform.repository.UniversityRepository;
 import com.minor.alumini_platform.repository.StudentRepository;
 import org.springframework.stereotype.Service;
 
 import java.util.Optional;
 
 /**
- * Service for unified profile viewing across Alumni and Students
+ * Service for unified profile viewing across Alumni, Students, Organizations and Universities
  */
 @Service
 public class ProfileService {
 
     private final AlumniRepository alumniRepository;
     private final StudentRepository studentRepository;
+    private final OrganizationRepository organizationRepository;
+    private final UniversityRepository universityRepository;
 
-    public ProfileService(AlumniRepository alumniRepository, StudentRepository studentRepository) {
+    public ProfileService(AlumniRepository alumniRepository, 
+                          StudentRepository studentRepository,
+                          OrganizationRepository organizationRepository,
+                          UniversityRepository universityRepository) {
         this.alumniRepository = alumniRepository;
         this.studentRepository = studentRepository;
+        this.organizationRepository = organizationRepository;
+        this.universityRepository = universityRepository;
     }
 
     /**
-     * Get profile by enrollment number - searches both Alumni and Student tables
-     * @param enrollmentNumber The enrollment number to search for
-     * @return ProfileDTO with unified profile data
+     * Get profile by enrollment number or email
      */
-    public ProfileDTO getProfileByEnrollmentNumber(String enrollmentNumber) {
-        // First try to find in Alumni table
-        Optional<Alumni> alumniOpt = alumniRepository.findByEnrollmentNumber(enrollmentNumber);
+    public ProfileDTO getProfileByEnrollmentNumber(String identifier) {
+        // Try Alumni
+        Optional<Alumni> alumniOpt = alumniRepository.findByEnrollmentNumber(identifier);
+        if (alumniOpt.isEmpty()) alumniOpt = alumniRepository.findByEmail(identifier);
         if (alumniOpt.isPresent()) {
             return convertAlumniToProfileDTO(alumniOpt.get());
         }
 
-        // If not found in Alumni, try Student table
-        Optional<Student> studentOpt = studentRepository.findByEnrollmentNumber(enrollmentNumber);
+        // Try Organization
+        Optional<Organization> orgOpt = organizationRepository.findByEmail(identifier);
+        if (orgOpt.isPresent()) {
+            return convertOrganizationToProfileDTO(orgOpt.get());
+        }
+
+        // Try University
+        Optional<University> uniOpt = universityRepository.findByEmail(identifier);
+        if (uniOpt.isEmpty()) uniOpt = universityRepository.findByUniversityCode(identifier);
+        if (uniOpt.isPresent()) {
+            return convertUniversityToProfileDTO(uniOpt.get());
+        }
+
+        // Fallback to Student for legacy support
+        Optional<Student> studentOpt = studentRepository.findByEnrollmentNumber(identifier);
         if (studentOpt.isPresent()) {
             return convertStudentToProfileDTO(studentOpt.get());
         }
 
-        // Not found in either table
         return null;
+    }
+
+    private ProfileDTO convertOrganizationToProfileDTO(Organization org) {
+        ProfileDTO dto = new ProfileDTO();
+        dto.setId(org.getId());
+        dto.setName(org.getName());
+        dto.setEmail(org.getEmail());
+        dto.setUserType("ORGANIZATION");
+        dto.setBio("Industry: " + org.getIndustry());
+        dto.setWebsiteUrl(org.getWebsite());
+        return dto;
+    }
+
+    private ProfileDTO convertUniversityToProfileDTO(University uni) {
+        ProfileDTO dto = new ProfileDTO();
+        dto.setId(uni.getId());
+        dto.setName(uni.getName());
+        dto.setEmail(uni.getEmail());
+        dto.setUserType("UNIVERSITY");
+        dto.setBio("University Code: " + uni.getUniversityCode() + " | Admin: " + uni.getAdminName());
+        return dto;
     }
 
     /**

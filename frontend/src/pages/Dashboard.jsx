@@ -2,14 +2,30 @@ import { useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import api from '../api/client'
 import { useAuth } from '../context/AuthContext'
-import banner from '../images/Untitled_design.png1-removebg-preview.png'
+import banner from '../images/Untitled design.png'
 import storiesIcon from '../images/stories.svg'
 import mentorsIcon from '../images/mentors.svg'
 import chatIcon from '../images/chat.svg'
 import AlumniStatusBanner from '../components/AlumniStatusBanner'
+import OrganizationDashboard from './OrganizationDashboard'
+import UniversityDashboard from './UniversityDashboard'
 
 export default function Dashboard() {
-  const { token, user } = useAuth()
+  const { token, user, userType } = useAuth()
+
+  if (userType === 'ORGANIZATION') {
+    return <OrganizationDashboard />
+  }
+
+  if (userType === 'UNIVERSITY') {
+    return <UniversityDashboard />
+  }
+
+  // Fallback to Alumni Dashboard (original code)
+  return <AlumniDashboardContent token={token} user={user} />
+}
+
+function AlumniDashboardContent({ token, user }) {
   const currentId = useMemo(() => (user?.enrollmentNumber || user?.alumniId || user?.id || ''), [user])
 
   const [stats, setStats] = useState({ posts: 0, mentors: 0, conversations: 0 })
@@ -52,12 +68,9 @@ export default function Dashboard() {
             <h1 className="text-4xl font-bold leading-tight">Reconnect with Alumni and Network</h1>
             <p className="text-base text-white/80">Join the celebration — connect, share, and grow together. Reserve your spot and be part of the story.</p>
             <div className="flex flex-wrap gap-3">
-              <Link className="rounded-full bg-white px-6 py-3 text-sm font-semibold text-indigo-600 shadow-lg shadow-white/30 transition hover:bg-sky-50" to="/meetup-2026">
+              <Link className="rounded-full bg-white px-6 py-3 text-sm font-semibold text-indigo-600 shadow-lg shadow-white/30 transition hover:bg-sky-50" to="/calendar">
                 Join the Meetup
               </Link>
-              <a className="rounded-full border border-white/60 px-6 py-3 text-sm font-semibold text-white transition hover:bg-white/10" href="#" aria-label="Book tickets">
-                Book Tickets
-              </a>
             </div>
           </div>
           <div className="flex-1">
@@ -67,7 +80,21 @@ export default function Dashboard() {
       </section>
 
       <div className="mx-auto max-w-6xl px-4 py-12">
-        <div className="grid gap-6 md:grid-cols-3">
+        <div className="grid gap-6 md:grid-cols-4">
+          <div className="rounded-3xl border border-sky-100 bg-sky-50/90 p-6 shadow-lg shadow-indigo-500/10 dark:border-slate-800 dark:bg-slate-950/70">
+            <div className="flex items-center gap-4">
+              <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-orange-100 text-2xl dark:bg-orange-500/10">🔥</div>
+              <div>
+                <p className="text-xs uppercase tracking-wide text-slate-400">Your Streak</p>
+                <p className="text-lg font-semibold text-slate-900 dark:text-white">{user?.streak || 0} Days</p>
+              </div>
+            </div>
+            <p className="mt-3 text-sm text-slate-500 dark:text-slate-300">Experience Points: <span className="font-bold text-indigo-600 dark:text-indigo-400">{user?.xp || 0} XP</span></p>
+            <Link className="mt-4 inline-flex items-center rounded-full bg-orange-500 px-4 py-2 text-sm font-semibold text-white shadow-lg shadow-orange-500/30" to="/feed">
+              Earn More XP
+            </Link>
+          </div>
+
           <div className="rounded-3xl border border-sky-100 bg-sky-50/90 p-6 shadow-lg shadow-indigo-500/10 dark:border-slate-800 dark:bg-slate-950/70">
             <div className="flex items-center gap-4">
               <img src={storiesIcon} alt="Stories" className="h-14 w-14" />
@@ -77,8 +104,8 @@ export default function Dashboard() {
               </div>
             </div>
             <p className="mt-3 text-sm text-slate-500 dark:text-slate-300">Celebrate wins and inspire peers.</p>
-            <Link className="mt-4 inline-flex items-center rounded-full bg-indigo-600 px-4 py-2 text-sm font-semibold text-white shadow-lg shadow-indigo-500/30" to="/stories">
-              View Stories
+            <Link className="mt-4 inline-flex items-center rounded-full bg-indigo-600 px-4 py-2 text-sm font-semibold text-white shadow-lg shadow-indigo-500/30 active:scale-95 transition-all" to="/stories">
+              Share Your Story
             </Link>
           </div>
 
@@ -115,3 +142,5 @@ export default function Dashboard() {
     </>
   )
 }
+
+

@@ -3,20 +3,20 @@ import { useAuth } from '../context/AuthContext';
 import { useTheme } from '../context/ThemeContext';
 import { useState, useEffect, useRef } from 'react';
 import api from '../api/client';
-import { FiHome, FiUsers, FiMessageSquare, FiBell, FiLogOut, FiUser } from 'react-icons/fi';
+import { FiHome, FiUsers, FiMessageSquare, FiBell, FiLogOut, FiUser, FiCalendar, FiBriefcase, FiAperture, FiShield } from 'react-icons/fi';
 import { FaRobot } from 'react-icons/fa';
 import { CgProfile } from 'react-icons/cg';
 
 
 const linkClass = ({ isActive }) =>
-  `flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-semibold transition ${
+  `flex items-center gap-3 rounded-xl px-4 py-2.5 text-sm font-semibold transition-all duration-200 ${
     isActive
-      ? 'bg-indigo-500/90 text-white shadow'
-      : 'text-slate-700 hover:bg-slate-100 dark:text-slate-200 dark:hover:bg-white/10'
+      ? 'bg-emerald-600 text-white shadow-lg shadow-emerald-500/30'
+      : 'text-slate-600 hover:bg-emerald-50 hover:text-emerald-700 dark:text-slate-300 dark:hover:bg-emerald-500/10 dark:hover:text-emerald-400'
   }`;
 
 export default function VerticalNavbar({ isMobileMenuOpen }) {
-  const { token, user, logout } = useAuth();
+  const { token, user, logout, userType } = useAuth();
   const { theme, toggle } = useTheme();
   const nav = useNavigate();
   const [notificationCount, setNotificationCount] = useState(0);
@@ -59,19 +59,58 @@ export default function VerticalNavbar({ isMobileMenuOpen }) {
     >
       <div className="flex flex-1 flex-col overflow-y-auto px-4">
         <nav className="flex flex-col gap-2">
-          <NavLink to="/feed" className={linkClass}>
+          <NavLink to="/dashboard" className={linkClass}>
             <FiHome />
-            <span>Home</span>
+            <span>Dashboard</span>
           </NavLink>
           {token ? (
             <>
-              <NavLink to="/mentors" className={linkClass}>
-                <FiUsers />
-                <span>Mentors</span>
-              </NavLink>
+              {(userType === 'ALUMNI' || userType === 'STUDENT' || userType === 'alumni' || userType === 'student') && (
+                <>
+                  <NavLink to="/feed" className={linkClass}>
+                    <FiAperture />
+                    <span>Feed</span>
+                  </NavLink>
+                  <NavLink to="/mentors" className={linkClass}>
+                    <FiUsers />
+                    <span>Mentors</span>
+                  </NavLink>
+                </>
+              )}
+
+              {(userType === 'ORGANIZATION' || userType === 'organization') && (
+                <>
+                  <NavLink to="/hiring" className={linkClass}>
+                    <FiBriefcase />
+                    <span>Hiring</span>
+                  </NavLink>
+                  <NavLink to="/search-alumni" className={linkClass}>
+                    <FiUsers />
+                    <span>Talent Search</span>
+                  </NavLink>
+                </>
+              )}
+
+              {(userType === 'UNIVERSITY' || userType === 'university') && (
+                <>
+                  <NavLink to="/verify" className={linkClass}>
+                    <FiShield />
+                    <span>Verifications</span>
+                  </NavLink>
+                  <NavLink to="/analytics" className={linkClass}>
+                    <FiAperture />
+                    <span>Analytics</span>
+                  </NavLink>
+                </>
+              )}
+
               <NavLink to="/chat" className={linkClass}>
                 <FiMessageSquare />
                 <span>Chat</span>
+              </NavLink>
+              <NavLink to="/calendar" className={linkClass}>
+                <FiCalendar />
+                <span>Calendar</span>
               </NavLink>
               <NavLink to="/notifications" className={linkClass}>
                 <FiBell />
