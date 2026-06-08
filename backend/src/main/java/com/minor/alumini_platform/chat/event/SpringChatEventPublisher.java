@@ -4,6 +4,8 @@ import com.minor.alumini_platform.chat.dto.MessageDto;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Component;
 
+import java.util.List;
+
 @Component
 public class SpringChatEventPublisher implements ChatEventPublisher {
 
@@ -26,5 +28,10 @@ public class SpringChatEventPublisher implements ChatEventPublisher {
     @Override
     public void conversationUpdated(Long conversationId) {
         publisher.publishEvent(new ConversationUpdatedEvent(conversationId));
+    }
+
+    @Override
+    public void messagesDelivered(Long conversationId, List<Long> messageIds) {
+        publisher.publishEvent(new MessagesDeliveredEvent(conversationId, messageIds));
     }
 }

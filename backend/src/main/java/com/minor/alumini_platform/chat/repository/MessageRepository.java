@@ -1,9 +1,11 @@
 package com.minor.alumini_platform.chat.repository;
 
 
+import com.minor.alumini_platform.chat.model.DeliveryStatus;
 import com.minor.alumini_platform.chat.model.Message;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
@@ -41,4 +43,22 @@ public interface MessageRepository extends JpaRepository<Message, Long> {
             "AND m.id > COALESCE(cm.last_read_message_id, 0) " +
             "GROUP BY m.conversation_id", nativeQuery = true)
     List<UnreadCountProjection> findUnreadCountsByUserId(@Param("userId") String userId);
+
+    /**
+     * Find all SENT messages in a set of conversations where the sender is NOT the reconnecting user.
+     * These are messages "addressed to" the user that the user missed while offline.
+     */
+    @Query("SELECT m FROM Message m WHERE m.conversation.id IN :conversationIds " +
+            "AND m.senderId <> :userId AND m.deliveryStatus = :status")
+    List<Message> findByConversationIdsAndSenderNotAndStatus(
+            @Param("conversationIds") List<Long> conversationIds,
+            @Param("userId") String userId,
+            @Param("status") DeliveryStatus status);
+
+    /**
+     * Bulk-update delivery status for a list of message IDs.
+     */
+    @Modifying
+    @Query("UPDATE Message m SET m.deliveryStatus = :status WHERE m.id IN :ids")
+    int bulkUpdateDeliveryStatus(@Param("ids") List<Long> ids, @Param("status") DeliveryStatus status);
 }
