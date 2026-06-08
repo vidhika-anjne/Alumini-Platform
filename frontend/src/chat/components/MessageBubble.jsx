@@ -1,26 +1,40 @@
 import { memo } from 'react'
-import { formatTime, getStatusIcon } from '../utils/chatFormatters'
+import { formatTime, getStatusMeta } from '../utils/chatFormatters'
 
 const MessageBubble = ({ message, isMe, themed }) => {
+  const statusMeta = isMe ? getStatusMeta(message.deliveryStatus) : null
+
   return (
     <div
-      className={`max-w-[75%] rounded-3xl px-4 py-3 text-sm leading-relaxed shadow-2xl ring-1 ${themed('ring-white/5', 'ring-slate-200/80')} ${
+      className={`max-w-[70%] px-3.5 py-1.5 text-[14px] leading-relaxed shadow-sm transition-all duration-200 ${
         isMe
-          ? 'bg-gradient-to-br from-sky-500 to-cyan-400 text-slate-950'
-          : themed('bg-white/10 text-slate-100', 'bg-white text-slate-900')
+          ? `rounded-2xl rounded-tr-none ${themed(
+              'bg-[#005c4b] text-slate-100 border border-[#026c59]',
+              'bg-[#d9fdd3] text-slate-800 border border-[#c1ebd0]'
+            )}`
+          : `rounded-2xl rounded-tl-none ${themed(
+              'bg-[#202c33] text-slate-100 border border-[#2d3a43]',
+              'bg-white text-slate-800 border border-slate-200/60'
+            )}`
       }`}
     >
-      <div className="whitespace-pre-wrap">{message.content}</div>
-      <div
-        className={`mt-2 flex items-center gap-2 text-xs ${
-          isMe ? 'text-slate-900/70' : themed('text-slate-300/80', 'text-slate-500')
-        }`}
-      >
-        <span>{formatTime(message.createdAt || message.sentAt)}</span>
-        {isMe && <span>{getStatusIcon(message.deliveryStatus)}</span>}
-      </div>
+      <div className="whitespace-pre-wrap break-words">{message.content}</div>
+      {isMe && statusMeta && (
+        <div className="mt-1 flex items-center justify-end gap-1.5 text-[10px] select-none">
+          <span className="text-slate-400/70">{formatTime(message.createdAt || message.sentAt)}</span>
+          <span className={`font-bold tracking-tighter ${statusMeta.colorClass}`}>
+            {statusMeta.icon}
+          </span>
+        </div>
+      )}
+      {!isMe && (
+        <div className="mt-1 text-[10px] select-none text-right text-slate-400/70">
+          {formatTime(message.createdAt || message.sentAt)}
+        </div>
+      )}
     </div>
   )
 }
 
 export default memo(MessageBubble)
+

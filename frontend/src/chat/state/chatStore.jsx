@@ -223,6 +223,32 @@ const chatReducer = (state, action) => {
         },
       }
     }
+    case 'UPDATE_MESSAGE_STATUS': {
+      // payload: { conversationId, messageIds: string[], deliveryStatus: string }
+      // OR       { conversationId, messageId: string, deliveryStatus: string }
+      // OR       { conversationId, markAllRead: true, deliveryStatus: 'READ' }
+      const { conversationId: cid, messageIds, messageId, deliveryStatus, markAllRead } = action.payload
+      const next = ensureMessageState(state, cid)
+      const existing = next.messagesByConversationId[cid]
+      const ids = markAllRead
+        ? existing.ids           // upgrade every message in store
+        : (messageIds || (messageId ? [String(messageId)] : []))
+      if (ids.length === 0) return next
+      const updatedById = { ...existing.byId }
+      ids.forEach((id) => {
+        const strId = String(id)
+        if (updatedById[strId]) {
+          updatedById[strId] = { ...updatedById[strId], deliveryStatus }
+        }
+      })
+      return {
+        ...next,
+        messagesByConversationId: {
+          ...next.messagesByConversationId,
+          [cid]: { ...existing, byId: updatedById },
+        },
+      }
+    }
     case 'MARK_CONVERSATION_READ': {
       const { conversationId } = action.payload
       const conversation = state.conversationsById[conversationId]

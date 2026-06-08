@@ -30,19 +30,31 @@ export const formatDateDivider = (dateString) => {
   })
 }
 
-export const getStatusIcon = (status) => {
+/**
+ * Returns { icon: string, colorClass: string } for a given DeliveryStatus.
+ *  SENDING  → clock glyph, grey
+ *  SENT     → single ✓,    grey
+ *  DELIVERED→ double ✓✓,   grey
+ *  READ     → double ✓✓,   blue
+ *  FAILED   → ⚠️,          red
+ */
+export const getStatusMeta = (status) => {
   switch (status) {
-    case 'SENT':
-      return '✓'
-    case 'DELIVERED':
-      return '✓✓'
-    case 'READ':
-      return '✓✓'
     case 'SENDING':
-      return '🕐'
+      return { icon: '🕐', colorClass: 'text-slate-400' }
+    case 'SENT':
+      return { icon: '✓', colorClass: 'text-slate-400' }
+    case 'DELIVERED':
+      return { icon: '✓✓', colorClass: 'text-slate-400' }
+    case 'READ':
+      return { icon: '✓✓', colorClass: 'text-blue-400' }
     case 'FAILED':
-      return '⚠️'
+      return { icon: '⚠', colorClass: 'text-red-400' }
     default:
-      return ''
+      return { icon: '', colorClass: '' }
   }
 }
+
+// Legacy alias kept for ConversationListItem (plain text, no colour needed there)
+export const getStatusIcon = (status) => getStatusMeta(status).icon
+

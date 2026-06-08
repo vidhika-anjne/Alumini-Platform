@@ -15,20 +15,20 @@ const ConversationListItem = ({
 
   return (
     <button
-      className={`group flex w-full items-center gap-3 rounded-2xl border px-3 py-3 text-left transition ${
+      className={`group flex w-full items-center gap-3 px-4 py-3.5 text-left transition ${
         isSelected
           ? themed(
-              'border-white/20 bg-white/10 shadow-lg shadow-sky-500/20',
-              'border-slate-400 bg-white shadow-lg shadow-sky-200/60'
+              'bg-white/10 dark:bg-slate-800',
+              'bg-slate-200/80'
             )
           : themed(
-              'border-transparent bg-white/0 hover:border-white/10 hover:bg-white/5',
-              'border-transparent bg-white/0 hover:border-slate-200 hover:bg-white/70'
+              'bg-transparent hover:bg-white/5',
+              'bg-transparent hover:bg-slate-100'
             )
       }`}
       onClick={() => onSelect(conversation.conversationId)}
     >
-      <div className="h-12 w-12 overflow-hidden rounded-2xl bg-gradient-to-br from-cyan-500 to-blue-600 text-lg font-semibold text-slate-950">
+      <div className="h-11 w-11 flex-shrink-0 overflow-hidden rounded-full bg-gradient-to-br from-sky-400 to-blue-500 text-sm font-semibold text-slate-900">
         {other.avatarUrl ? (
           <img src={other.avatarUrl} alt={other.name} className="h-full w-full object-cover" />
         ) : (
@@ -38,11 +38,11 @@ const ConversationListItem = ({
         )}
       </div>
       <div className="min-w-0 flex-1">
-        <div className="flex items-center justify-between gap-3">
-          <span className={`truncate text-sm font-semibold ${themed('text-white', 'text-slate-900')}`}>
+        <div className="flex items-center justify-between gap-1">
+          <span className={`truncate text-sm font-semibold leading-none ${themed('text-white', 'text-slate-900')}`}>
             {other.name || `Chat #${conversation.conversationId}`}
           </span>
-          <span className="text-xs text-slate-500">
+          <span className="text-[10px] text-slate-500 font-medium whitespace-nowrap">
             {formatTime(conversation.latestMessageTime)}
           </span>
         </div>
@@ -50,13 +50,13 @@ const ConversationListItem = ({
           {conversation.latestMessage ? (
             <>
               {conversation.latestMessage.senderId === currentUserId && (
-                <span className={themed('text-slate-300', 'text-slate-600')}>
+                <span className={themed('text-slate-400', 'text-slate-500')}>
                   {getStatusIcon(conversation.latestMessage.deliveryStatus)}
                 </span>
               )}
-              <span className="truncate">
-                {conversation.latestMessage.content?.substring(0, 40)}
-                {conversation.latestMessage.content?.length > 40 ? '...' : ''}
+              <span className="truncate flex-1">
+                {conversation.latestMessage.content?.substring(0, 45)}
+                {conversation.latestMessage.content?.length > 45 ? '...' : ''}
               </span>
             </>
           ) : (
@@ -65,7 +65,7 @@ const ConversationListItem = ({
         </div>
       </div>
       {conversation.unreadCount > 0 && (
-        <span className="rounded-full bg-emerald-300/90 px-2 py-0.5 text-xs font-semibold text-emerald-950">
+        <span className="flex h-5 min-w-[20px] items-center justify-center rounded-full bg-emerald-500 px-1 text-[10px] font-bold text-white">
           {conversation.unreadCount}
         </span>
       )}
@@ -74,3 +74,4 @@ const ConversationListItem = ({
 }
 
 export default memo(ConversationListItem)
+

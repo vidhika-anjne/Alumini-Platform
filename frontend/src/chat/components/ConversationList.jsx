@@ -3,7 +3,7 @@ import { FixedSizeList as List } from 'react-window'
 import AutoSizer from 'react-virtualized-auto-sizer'
 import ConversationListItem from './ConversationListItem'
 
-const ROW_HEIGHT = 86
+const ROW_HEIGHT = 76
 
 const ConversationList = ({
   conversations,
@@ -13,7 +13,7 @@ const ConversationList = ({
   themed,
 }) => {
   return (
-    <div className="mt-3 h-full">
+    <div className="h-full">
       <AutoSizer>
         {({ height, width }) => (
           <List
@@ -26,7 +26,7 @@ const ConversationList = ({
             {({ index, style, data }) => {
               const convo = data.conversations[index]
               return (
-                <div style={style} className="px-1 py-1">
+                <div style={style} className="border-b border-slate-100/10 dark:border-slate-800/40">
                   <ConversationListItem
                     conversation={convo}
                     currentUserId={data.currentUserId}
@@ -43,5 +43,6 @@ const ConversationList = ({
     </div>
   )
 }
+
 
 export default memo(ConversationList)

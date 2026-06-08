@@ -41,7 +41,10 @@ export class ChatSocket {
   }
 
   disconnect() {
-    this.subscriptions.forEach((sub) => sub.unsubscribe())
+    this.subscriptions.forEach((sub) => {
+      if (Array.isArray(sub)) sub.forEach((s) => s.unsubscribe())
+      else sub.unsubscribe()
+    })
     this.subscriptions.clear()
     if (this.client?.active) {
       this.client.deactivate()
@@ -52,23 +55,47 @@ export class ChatSocket {
     if (!this.client?.connected) return
     if (this.subscriptions.has(conversationId)) return
 
-    const destination = `/topic/conversations/${conversationId}`
-    const sub = this.client.subscribe(destination, (frame) => {
-      try {
-        const payload = JSON.parse(frame.body)
-        this.onEvent?.({ conversationId, payload })
-      } catch (error) {
-        this.onStatus?.({ status: 'error', error })
+    // Main messages topic
+    const msgSub = this.client.subscribe(
+      `/topic/conversations/${conversationId}`,
+      (frame) => {
+        try {
+          const payload = JSON.parse(frame.body)
+          this.onEvent?.({ conversationId, payload, eventType: 'MESSAGE' })
+        } catch (e) { this.onStatus?.({ status: 'error', error: e }) }
       }
-    })
+    )
 
-    this.subscriptions.set(conversationId, sub)
+    // Delivery status topic — DELIVERED (bulk, from reconnect) or READ (single)
+    const statusSub = this.client.subscribe(
+      `/topic/conversations/${conversationId}/status`,
+      (frame) => {
+        try {
+          const payload = JSON.parse(frame.body)
+          this.onEvent?.({ conversationId, payload, eventType: 'STATUS' })
+        } catch (e) { this.onStatus?.({ status: 'error', error: e }) }
+      }
+    )
+
+    // Read-receipt topic
+    const readSub = this.client.subscribe(
+      `/topic/conversations/${conversationId}/read`,
+      (frame) => {
+        try {
+          const payload = JSON.parse(frame.body)
+          this.onEvent?.({ conversationId, payload, eventType: 'READ' })
+        } catch (e) { this.onStatus?.({ status: 'error', error: e }) }
+      }
+    )
+
+    this.subscriptions.set(conversationId, [msgSub, statusSub, readSub])
   }
 
   unsubscribeConversation(conversationId) {
-    const sub = this.subscriptions.get(conversationId)
-    if (sub) {
-      sub.unsubscribe()
+    const subs = this.subscriptions.get(conversationId)
+    if (subs) {
+      if (Array.isArray(subs)) subs.forEach((s) => s.unsubscribe())
+      else subs.unsubscribe()
       this.subscriptions.delete(conversationId)
     }
   }
