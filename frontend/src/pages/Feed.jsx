@@ -3,6 +3,7 @@ import api from '../api/client'
 import { useAuth } from '../context/AuthContext'
 import { useTheme } from '../context/ThemeContext'
 import PostForm from '../components/PostForm'
+import PostCard from '../components/PostCard'
 
 const promptSuggestions = [
   {
@@ -141,14 +142,14 @@ export default function Feed() {
     >
       <div className="mx-auto flex w-full max-w-6xl flex-col gap-6 lg:flex-row">
         <main className="flex-1 space-y-6 px-25 ">
-          <header className={`${surface} rounded-2xl py-6 px-10 space-y-4`}>
-            <div>
+          {/* <header className={`${surface} rounded-2xl py-6 px-10 space-y-4`}> */}
+            {/* <div>
               <p className="text-2xl font-semibold">Community Feed</p>
               <p className={`text-sm ${subtleText}`}>
                 Stay close to alumni moves, mentoring moments, and curated opportunities
               </p>
-            </div>
-            <div className="flex flex-wrap gap-3">
+            </div> */}
+            {/* <div className="flex flex-wrap gap-3">
               {feedFilters.map((filter) => (
                 <button
                   key={filter}
@@ -163,8 +164,8 @@ export default function Feed() {
                   {filter}
                 </button>
               ))}
-            </div>
-          </header>
+            </div> */}
+          {/* </header> */}
 
           {userType === 'alumni' && (
             <section className={`${surface} rounded-2xl p-6`}>
@@ -186,87 +187,9 @@ export default function Feed() {
               </div>
             )}
 
-            {postsList.map((post) => {
-              const authorName = post.alumni?.fullName || post.alumni?.name || 'Alumni contributor'
-              const authorHeadline = post.alumni?.designation || post.alumni?.currentCompany || 'Community mentor'
-              const authorInitials = getInitials(authorName)
-              const isOwnPost = userType === 'alumni' && post.alumni?.id === user?.id
-
-              return (
-                <article key={post.id} className={`${surface} rounded-2xl p-6 space-y-4`}>
-                  <div className="flex items-start gap-3">
-                    <div className="flex h-12 w-12 items-center justify-center rounded-full bg-gradient-to-br from-indigo-500 to-purple-500 text-base font-semibold text-white">
-                      {authorInitials}
-                    </div>
-                    <div className="flex-1">
-                      <div className="flex items-center gap-2">
-                        <p className="font-semibold leading-tight">{authorName}</p>
-                        <span className={`text-xs ${subtleText}`}>• {formatRelativeTime(post.createdAt)}</span>
-                      </div>
-                      <p className={`text-sm ${subtleText}`}>{authorHeadline}</p>
-                      <p className={`text-xs ${subtleText} mt-0.5`}>
-                        {post.alumni?.location || 'Global'}
-                      </p>
-                    </div>
-                    {isOwnPost ? (
-                      <button
-                        onClick={() => handleDeletePost(post.id)}
-                        className="rounded-full border border-rose-200 px-4 py-1 text-xs font-semibold text-rose-500 transition hover:bg-rose-50 dark:border-rose-900/50 dark:hover:bg-rose-500/10"
-                      >
-                        Delete
-                      </button>
-                    ) : (
-                      <button
-                        type="button"
-                        className="rounded-full border border-slate-200 px-4 py-1 text-xs font-semibold text-slate-500 transition hover:border-indigo-200 hover:text-indigo-600 dark:border-slate-700"
-                      >
-                        Follow
-                      </button>
-                    )}
-                  </div>
-
-                  {post.content && (
-                    <p className="text-sm leading-relaxed text-black-900 dark:text-slate-200">
-                      {post.content}
-                    </p>
-                  )}
-
-                  {post.mediaUrl && (
-                    post.mediaUrl.match(/\.mp4|\.webm$/i)
-                      ? (
-                        <video
-                          src={post.mediaUrl}
-                          controls
-                          className="w-full h-[400px] rounded-2xl border border-slate-200/50 object-cover"
-                        />
-                      ) : (
-                        <img
-                          src={post.mediaUrl}
-                          alt="Shared media"
-                          className="w-full h-[400px] rounded-2xl border border-slate-200/50 object-cover"
-                        />
-                      )
-                  )}
-
-                  <div className="flex items-center justify-between border-t border-slate-100 pt-4 text-xs text-slate-500 dark:border-slate-800">
-                    <div className="flex items-center gap-4">
-                      <button type="button" className="flex items-center gap-1 font-medium transition hover:text-indigo-600">
-                        <span aria-hidden>👍</span> React
-                      </button>
-                      <button type="button" className="flex items-center gap-1 font-medium transition hover:text-indigo-600">
-                        <span aria-hidden>💬</span> Comment
-                      </button>
-                      <button type="button" className="flex items-center gap-1 font-medium transition hover:text-indigo-600">
-                        <span aria-hidden>🔗</span> Share
-                      </button>
-                    </div>
-                    <span className={`${subtleText}`}>
-                      by alumni #{post.alumni?.id || 'community'}
-                    </span>
-                  </div>
-                </article>
-              )
-            })}
+            {postsList.map((post) => (
+              <PostCard key={post.id} post={post} onDelete={handleDeletePost} />
+            ))}
           </section>
         </main>
 

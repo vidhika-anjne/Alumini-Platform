@@ -154,7 +154,7 @@ export default function AISearch() {
 
       {/* Header */}
       <div className="mb-8 text-center">
-        <h1 className="text-3xl font-bold text-slate-900 dark:text-white">🤖 AI-Powered Alumni Search</h1>
+        <h1 className="text-3xl font-bold text-slate-900 dark:text-white">AI-Powered Alumni Search</h1>
         <p className="mt-2 text-slate-500 dark:text-slate-400">
           Use natural language to find alumni with specific skills, experience, or expertise
         </p>
