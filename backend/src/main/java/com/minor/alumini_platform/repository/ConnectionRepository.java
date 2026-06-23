@@ -22,4 +22,11 @@ public interface ConnectionRepository extends JpaRepository<Connection, Long> {
 
     @Query("SELECT c FROM Connection c WHERE (c.requesterId = :userId OR c.receiverId = :userId) AND c.status = 'ACCEPTED'")
     List<Connection> findAllAcceptedForUser(@Param("userId") String userId);
+
+    @Query("SELECT CASE WHEN c.requesterId = :userId THEN c.receiverId ELSE c.requesterId END FROM Connection c " +
+           "WHERE (c.requesterId = :userId OR c.receiverId = :userId)")
+    List<String> findAllConnectedOrPendingUserIds(@Param("userId") String userId);
+
+    @Query("SELECT c FROM Connection c WHERE (c.requesterId IN :friendIds OR c.receiverId IN :friendIds) AND c.status = 'ACCEPTED'")
+    List<Connection> findAllAcceptedConnectionsForUsers(@Param("friendIds") List<String> friendIds);
 }

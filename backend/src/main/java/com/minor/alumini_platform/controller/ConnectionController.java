@@ -1,5 +1,7 @@
 package com.minor.alumini_platform.controller;
-import com.minor.alumini_platform.dto.ConnectedUserDTO;import com.minor.alumini_platform.model.Connection;
+import com.minor.alumini_platform.dto.ConnectedUserDTO;
+import com.minor.alumini_platform.dto.ConnectionSuggestionDTO;
+import com.minor.alumini_platform.model.Connection;
 import com.minor.alumini_platform.service.ConnectionService;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
@@ -95,5 +97,28 @@ public class ConnectionController {
         response.put("pending", pending);
         
         return ResponseEntity.ok(response);
+    }
+
+    @GetMapping("/suggestions")
+    public ResponseEntity<List<ConnectionSuggestionDTO>> getSuggestions(
+            Principal principal,
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "10") int size) {
+        return ResponseEntity.ok(connectionService.getPaginatedSuggestions(principal.getName(), page, size));
+    }
+
+    @PostMapping("/dismiss/{suggestedUserId}")
+    public ResponseEntity<Map<String, Object>> dismissSuggestion(Principal principal, @PathVariable String suggestedUserId) {
+        Map<String, Object> response = new HashMap<>();
+        try {
+            connectionService.dismissSuggestion(principal.getName(), suggestedUserId);
+            response.put("success", true);
+            response.put("message", "Suggestion dismissed successfully");
+            return ResponseEntity.ok(response);
+        } catch (Exception e) {
+            response.put("success", false);
+            response.put("message", e.getMessage());
+            return ResponseEntity.badRequest().body(response);
+        }
     }
 }
